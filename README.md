@@ -32,7 +32,7 @@ Funciona no browser do telemóvel, tablet ou computador. Joga-se num só disposi
 
 Os outros jogadores são avisados no ecrã de passagem de vez quando alguém usa um poder.
 
-O tabuleiro nunca é visto de cima. Para ajudar na orientação, cada herói deixa no chão o seu fio colorido (o fio de Ariadne), um feixe de luz dourada marca o centro e há uma bússola opcional.
+Antes da primeira ronda, o jogo explica o objetivo e como se perde, e mostra o **mapa completo durante 3 segundos** para os jogadores memorizarem o caminho. Depois disso, o tabuleiro nunca é visto de cima (a não ser com o poder Visão de Dédalo). Para ajudar na orientação, cada herói deixa no chão o seu fio colorido (o fio de Ariadne), um feixe de luz dourada marca o centro e há uma bússola opcional.
 
 ## Personagens
 
@@ -47,6 +47,11 @@ O tabuleiro nunca é visto de cima. Para ajudar na orientação, cada herói dei
 | Odisseu, rei de Ítaca | Arco de Ítaca | Ouro |
 
 Cada jogador pode trocar a cor da peça por outra da paleta (cada cor só pode ser usada uma vez).
+
+## Som
+
+- **Música de fundo** gerada em tempo real (bordão grave, lira em modo frígio e tambor), com botão ♪ no canto superior direito para ligar/desligar.
+- Efeitos: passos na pedra, embate numa parede, dados, gongo no início de cada ronda, rugido do Minotauro, **respiração e batimento cardíaco quando o Minotauro está perto** (até 5 casas pelo labirinto), sons de acerto/erro nas perguntas, magia dos poderes, terramoto, vitória e derrota. Os efeitos podem ser desligados no menu ☰.
 
 ## Controlos
 

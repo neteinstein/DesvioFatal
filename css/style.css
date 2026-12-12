@@ -269,3 +269,31 @@ p { font-size: 18px; line-height: 1.4; }
 
 .map-overlay { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(.9); z-index: 15; opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none; border-radius: 50%; box-shadow: 0 0 0 4px var(--gold), 0 0 60px rgba(0,0,0,.8); }
 .map-overlay.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+/* ---------- Música ---------- */
+.music-btn {
+  position: fixed; z-index: 40; right: 10px; top: calc(10px + var(--safe-t)); width: 44px; height: 44px; border-radius: 50%;
+  font-size: 22px; color: var(--gold-2); background: rgba(10,12,28,.75); border: 2px solid var(--gold); backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
+}
+.music-btn.off { color: rgba(239,230,210,.45); border-color: rgba(239,230,210,.3); }
+.music-btn.off::after { content: ''; position: absolute; width: 30px; height: 2px; background: #ff6b4a; transform: rotate(-45deg); }
+.hud-top { right: 62px; }
+.menu-btn { top: calc(80px + var(--safe-t)); }
+.powers-btn { top: calc(130px + var(--safe-t)); }
+
+/* ---------- Introdução e mapa inicial ---------- */
+.intro .goal { display: flex; gap: 14px; align-items: flex-start; text-align: left; margin: 12px 0; padding: 12px 14px; border-radius: 14px; background: #0f1226; border-left: 5px solid var(--gold); }
+.intro .goal.lose { border-left-color: var(--blood); }
+.intro .goal.tip { border-left-color: #2e86de; }
+.intro .goal b { font-family: 'Cinzel', serif; font-size: 17px; color: var(--gold-2); }
+.intro .goal p { margin: 4px 0 0; font-size: 17px; }
+.intro .gi { flex: none; width: 44px; height: 44px; font-size: 32px; line-height: 44px; text-align: center; }
+.intro .gi svg { width: 44px; height: 44px; }
+.overview .count { font-family: 'Cinzel', serif; font-size: 42px; font-weight: 900; color: var(--gold-2); line-height: 1; margin: 4px 0 8px; text-shadow: 0 0 20px rgba(212,175,55,.6); }
+#mapHolder canvas { display: block; margin: 0 auto; border-radius: 50%; box-shadow: 0 0 0 4px var(--gold), 0 0 50px rgba(0,0,0,.7); }
+.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 14px; font-size: 15px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 14px; border-radius: 50%; background: var(--c); border: 2px solid #fff; }
+.legend i.ring { background: transparent; border: 3px solid #ffd34d; }
+.legend i.mino { border-color: #ff3b1f; }

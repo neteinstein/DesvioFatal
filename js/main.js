@@ -24,14 +24,31 @@ let lastMinoRoll = null;
 
 // ---------- Persistência leve (nomes e escolhas) ----------
 function loadConfig() {
-  const def = { count: 4, compass: true, sound: true, players: [] };
+  const def = { count: 4, compass: true, sound: true, music: true, players: [] };
   try { return { ...def, ...JSON.parse(localStorage.getItem('desviofatal') || '{}') }; } catch { return def; }
 }
 function saveConfig() {
   try { localStorage.setItem('desviofatal', JSON.stringify(config)); } catch { /* sem armazenamento */ }
 }
 sfx.setMuted(!config.sound);
-window.addEventListener('pointerdown', () => sfx.unlock(), { once: true });
+window.addEventListener('pointerdown', () => { sfx.unlock(); if (config.music) sfx.setMusic(true); renderMusicBtn(); }, { once: true });
+
+// Botão de música no canto superior direito (visível em todos os ecrãs)
+function renderMusicBtn() {
+  const b = $('#btnMusic');
+  b.classList.toggle('off', !config.music);
+  b.setAttribute('aria-label', config.music ? 'Desligar a música' : 'Ligar a música');
+  b.title = config.music ? 'Música: ligada' : 'Música: desligada';
+}
+$('#btnMusic').addEventListener('click', (e) => {
+  e.stopPropagation();
+  config.music = !config.music;
+  saveConfig();
+  sfx.unlock();
+  sfx.setMusic(config.music);
+  renderMusicBtn();
+});
+renderMusicBtn();
 
 // ---------- Ecrãs ----------
 function show(html, cls = '') {
@@ -233,6 +250,45 @@ function startGame() {
   for (const p of game.players) world.addPlayerPiece(p.id, p.charId, p.color);
   world.setMinotaur(game.minotaur.cell, game.minotaur.facing);
   lastMinoRoll = null;
+  introScreen();
+}
+
+// Antes de começar: objetivo, como se perde e o mapa completo durante 3 segundos
+function introScreen() {
+  phase = 'intro';
+  show(`
+    <div class="panel intro">
+      <div class="progress">ANTES DE ENTRARES</div>
+      <h2>Como se joga</h2>
+      <div class="meander"></div>
+      <div class="goal win"><span class="gi">🏛️</span><div><b>Objetivo</b><p>Ser o primeiro herói a chegar ao <b>centro do labirinto</b>, onde brilha o altar dourado. Procura o feixe de luz no céu.</p></div></div>
+      <div class="goal lose"><span class="gi">${MINOTAUR_ICON}</span><div><b>Como se perde</b><p>Se <b>tocares no Minotauro</b> — entrares na casa dele ou ele te apanhar — estás fora do jogo. Ele começa no centro, persegue o herói mais próximo e nunca se afasta mais de ${LEASH} casas do centro. Se todos forem apanhados, ganha o Minotauro.</p></div></div>
+      <div class="goal tip"><span class="gi">⭐</span><div><b>Ajudas</b><p>Em cada vez podes responder a uma pergunta de História: se acertares ganhas 1 ponto. Com pontos usas poderes — ver o mapa, enganar o Minotauro ou mudar as paredes.</p></div></div>
+      <p class="muted">A seguir vais ver o mapa completo durante <b>3 segundos</b>. Depois disso, só o verás com poderes. Memoriza o caminho!</p>
+      <button class="btn" id="seeMap">Ver o mapa</button>
+    </div>`);
+  $('#seeMap').onclick = overviewMap;
+}
+
+async function overviewMap() {
+  phase = 'map';
+  const size = Math.floor(Math.min(window.innerWidth * 0.94, window.innerHeight * 0.62, 640));
+  show(`
+    <div class="panel overview">
+      <div class="progress">MEMORIZA O LABIRINTO</div>
+      <div class="count" id="count">3</div>
+      <div id="mapHolder"></div>
+      <div class="legend">${game.order.map((id) => {
+        const p = game.players[id];
+        return `<span style="--c:${p.color}"><i></i>${esc(p.name)}</span>`;
+      }).join('')}<span style="--c:#ffd34d"><i class="ring"></i>Centro</span><span style="--c:#000"><i class="mino"></i>Minotauro</span></div>
+    </div>`, 'dim');
+  $('#mapHolder').appendChild(mapCanvas(size, null));
+  sfx.magic();
+  for (let k = 3; k > 0; k--) {
+    $('#count').textContent = k;
+    await sleep(1000);
+  }
   startRound();
 }
 
@@ -281,6 +337,8 @@ async function startRound() {
       <p id="msg" style="min-height:2.8em"></p>
       <button class="btn" id="cont" disabled>Continuar</button>
     </div>`);
+  sfx.heartbeat(false);
+  sfx.gong();
   await sleep(500);
   const roll = game.rollDie();
   lastMinoRoll = roll;
@@ -370,6 +428,8 @@ function questionScreen(p) {
     if (phase === 'question') phase = 'preroll';
     renderPoints(p);
     toast('Lança o dado. Podes rodar para olhar em volta.', 2200);
+    nearWarned = false;
+    setTimeout(() => checkMinotaurNearby(p), 900);
   };
   phase = 'question';
   show(`
@@ -389,8 +449,8 @@ function questionScreen(p) {
       if (q.options[+x.dataset.k] === q.answer) x.classList.add('right');
     });
     if (!right) b.classList.add('wrong');
-    if (right) { p.points++; sfx.fanfare(); }
-    else sfx.bump();
+    if (right) { p.points++; sfx.chime(); }
+    else sfx.buzz();
     $('#verdict').innerHTML = right
       ? `Certo! +1 ponto. Tens agora <b>⭐ ${p.points}</b>.`
       : `Errado. A resposta certa era <b>${esc(q.answer)}</b>.`;
@@ -400,6 +460,23 @@ function questionScreen(p) {
     $('#cont').onclick = resumeTurn;
   });
   $('#pass').onclick = resumeTurn;
+}
+
+// ---------- O Minotauro está perto? ----------
+let nearWarned = false;
+function checkMinotaurNearby(p, quiet = false) {
+  if (!p.alive || game.winner !== null) return;
+  const d = game.board.bfs(p.cell, 6)[game.minotaur.cell];
+  if (d >= 0 && d <= 5) {
+    sfx.snort(Math.min(1, (6 - d) / 4));
+    sfx.heartbeat(d <= 3, d <= 2);
+    if (!nearWarned && !quiet) {
+      nearWarned = true;
+      toast(d <= 2 ? 'Sentes o bafo quente do Minotauro… está MESMO perto!' : 'Ouves o Minotauro a respirar algures perto…', 2400);
+    }
+  } else {
+    sfx.heartbeat(false);
+  }
 }
 
 // ---------- Pontos e poderes ----------
@@ -435,6 +512,7 @@ function powersScreen() {
     hideScreen();
     renderPoints(p);
     busy = true;
+    sfx.magic();
     if (power.id === 'map') await showMap(p);
     if (power.id === 'move') {
       world.setMinotaur(game.minotaur.cell, game.minotaur.facing);
@@ -448,28 +526,27 @@ function powersScreen() {
       await world.shake(1400);
       toast('A terra tremeu! As paredes do labirinto mudaram para todos.', 2800);
     }
+    if (power.id === 'move') setTimeout(() => checkMinotaurNearby(p, true), 1200);
     busy = false;
     updateControls();
   });
 }
 
-// Poder "Visão de Dédalo": mostra o mapa (virado para onde estás a olhar) durante 1 segundo
-async function showMap(p) {
+// Desenha o mapa do labirinto. Com um jogador, fica virado para onde ele olha
+// (e sem o Minotauro); sem jogador, é a vista geral com o norte para cima.
+function mapCanvas(size, p) {
   const b = game.board;
   const cv = document.createElement('canvas');
-  cv.className = 'map-overlay';
-  const size = Math.floor(Math.min(window.innerWidth, window.innerHeight) * 0.92);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   cv.width = cv.height = size * dpr;
   cv.style.width = cv.style.height = size + 'px';
-  document.body.appendChild(cv);
   const ctx = cv.getContext('2d');
   ctx.scale(dpr, dpr);
   const cs = size / (b.W + 1);
   ctx.fillStyle = 'rgba(30,22,12,.94)';
   ctx.beginPath(); ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2); ctx.fill();
   ctx.translate(size / 2, size / 2);
-  ctx.rotate(-p.facing * Math.PI / 2);
+  if (p) ctx.rotate(-p.facing * Math.PI / 2);
   const X = (i) => (i - b.R - 0.5) * cs, Y = (j) => (j - b.R - 0.5) * cs;
   ctx.fillStyle = '#d9c7a0';
   for (let id = 0; id < b.inside.length; id++) {
@@ -493,9 +570,22 @@ async function showMap(p) {
   const dot = (id, color, r) => {
     const [i, j] = b.ij(id);
     ctx.fillStyle = color;
-    ctx.beginPath(); ctx.arc(X(i) + cs / 2, Y(j) + cs / 2, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(X(i) + cs / 2, Y(j) + cs / 2, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   };
   dot(b.center, '#ffd34d', cs * 0.45);
+  if (!p) {
+    // vista geral: o Minotauro (a negro) e todos os heróis
+    const [mi, mj] = b.ij(game.minotaur.cell);
+    ctx.fillStyle = '#000'; ctx.strokeStyle = '#ff3b1f'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(X(mi) + cs / 2, Y(mj) + cs / 2, cs * 0.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // anel dourado do centro, visível mesmo com o Minotauro lá dentro
+    const [ci, cj] = b.ij(b.center);
+    ctx.strokeStyle = '#ffd34d'; ctx.lineWidth = Math.max(2, cs * 0.2);
+    ctx.beginPath(); ctx.arc(X(ci) + cs / 2, Y(cj) + cs / 2, cs * 1.25, 0, Math.PI * 2); ctx.stroke();
+    for (const o of game.players) if (o.alive) dot(o.cell, o.color, cs * 0.5);
+    return cv;
+  }
   for (const o of game.players) if (o.alive && o !== p) dot(o.cell, o.color, cs * 0.32);
   // o jogador: seta a apontar para onde olha
   const [pi, pj] = b.ij(p.cell);
@@ -506,6 +596,15 @@ async function showMap(p) {
   ctx.beginPath(); ctx.moveTo(0, -cs * 0.7); ctx.lineTo(cs * 0.5, cs * 0.45); ctx.lineTo(-cs * 0.5, cs * 0.45); ctx.closePath();
   ctx.fill(); ctx.stroke();
   ctx.restore();
+  return cv;
+}
+
+// Poder "Visão de Dédalo": mostra o mapa (virado para onde estás a olhar) durante 1 segundo
+async function showMap(p) {
+  const size = Math.floor(Math.min(window.innerWidth, window.innerHeight) * 0.92);
+  const cv = mapCanvas(size, p);
+  cv.className = 'map-overlay';
+  document.body.appendChild(cv);
   requestAnimationFrame(() => cv.classList.add('show'));
   await sleep(1000);
   cv.classList.remove('show');
@@ -565,6 +664,7 @@ async function turn(k) {
   busy = true;
   const p = game.current;
   p.facing = (p.facing + k + 4) % 4;
+  sfx.whoosh();
   await world.turnCamera(-k * Math.PI / 2);
   busy = false;
   updateControls();
@@ -586,18 +686,21 @@ async function forward() {
   busy = false;
   if (res.caught) return playerCaught(p);
   if (res.won) return victory(p);
+  checkMinotaurNearby(p);
   updateControls();
   if (p.steps === 0) toast('Sem passos. Olha em volta e termina a vez.', 1800);
 }
 
 function endTurn() {
   if (busy || phase !== 'move') return;
+  sfx.heartbeat(false);
   phase = 'pass';
   nextPlayer();
 }
 
 async function playerCaught(p) {
   phase = 'over-turn';
+  sfx.heartbeat(false);
   updateControls();
   setAction('', null);
   sfx.roar();
@@ -632,6 +735,7 @@ function minotaurWins() {
 
 async function victory(p) {
   phase = 'over';
+  sfx.heartbeat(false);
   sfx.fanfare();
   flash('gold');
   await sleep(900);
@@ -669,11 +773,10 @@ function menuOverlay() {
   $('#resume').onclick = resume;
   $('#rules').onclick = () => { rulesScreen(() => { phase = prev; hideScreen(); }); };
   $('#sound').onclick = (e) => {
-    config.sound = !config.sound; sfx.setMuted(!config.sound);
-window.addEventListener('pointerdown', () => sfx.unlock(), { once: true }); saveConfig();
+    config.sound = !config.sound; sfx.setMuted(!config.sound); saveConfig();
     e.target.textContent = `Som: ${config.sound ? 'ligado' : 'desligado'}`;
   };
-  $('#quit').onclick = () => { game = null; titleScreen(); };
+  $('#quit').onclick = () => { sfx.heartbeat(false); game = null; titleScreen(); };
 }
 
 // ---------- Efeitos ----------
