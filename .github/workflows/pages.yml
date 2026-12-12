@@ -23,8 +23,12 @@ jobs:
       - name: Preparar o site
         run: |
           mkdir _site
-          cp -r index.html css js _site/
+          cp -r index.html css js icons _site/
           touch _site/.nojekyll
+
+      # Lista os ficheiros para a cópia offline do GameBox (tem de ser o último passo que escreve no site)
+      - name: Ficheiros para a cópia offline do GameBox
+        run: node scripts/offline-manifest.mjs _site
 
       - uses: actions/configure-pages@v5
 
@@ -41,3 +45,15 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+      # Com o deploy por Actions, o domínio próprio fica nas definições do Pages (o ficheiro CNAME não chega)
+      - name: Domínio desviofatal.pedrovicente.pt
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          domain=desviofatal.pedrovicente.pt
+          current=$(gh api "repos/${{ github.repository }}/pages" --jq '.cname // ""')
+          if [ "$current" != "$domain" ]; then
+            gh api -X PUT "repos/${{ github.repository }}/pages" -f cname="$domain"
+          fi
