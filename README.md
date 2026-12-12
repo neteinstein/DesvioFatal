@@ -3,7 +3,9 @@
 Jogo de tabuleiro virtual, em 3D e na primeira pessoa, passado na Grécia Antiga.
 De 2 a 7 heróis entram no labirinto de Creta e correm para o centro — mas o Minotauro está à espera.
 
-**Jogar:** https://neteinstein.github.io/DesvioFatal/
+**Jogar:** https://desviofatal.pedrovicente.pt/
+
+Também está no [GameBox](https://gamebox.pedrovicente.pt/), que guarda uma cópia para jogar sem internet (a partir do `offline.json` que o deploy publica).
 
 Funciona no browser do telemóvel, tablet ou computador. Joga-se num só dispositivo, passando-o de jogador para jogador.
 
