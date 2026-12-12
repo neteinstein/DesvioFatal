@@ -1,6 +1,6 @@
-// Perguntas de História por ano de escolaridade (1.º ao 12.º ano).
+// Perguntas por ano de escolaridade (1.º ao 12.º ano): História, Ciências e Filosofia (10.º–12.º).
 // Formato: [ano, pergunta, resposta certa, errada, errada, errada]
-const RAW = [
+const HISTORIA = [
   // 1.º ano
   [1, 'Qual é a capital de Portugal?', 'Lisboa', 'Porto', 'Coimbra', 'Faro'],
   [1, 'Quais são as cores da bandeira de Portugal?', 'Verde e vermelho', 'Azul e branco', 'Amarelo e preto', 'Verde e amarelo'],
@@ -162,19 +162,132 @@ const RAW = [
   [12, 'Quem foi o primeiro Presidente da República eleito por sufrágio universal depois do 25 de Abril, em 1976?', 'Ramalho Eanes', 'Mário Soares', 'António de Spínola', 'Costa Gomes'],
 ];
 
-export const QUESTIONS = RAW.map(([grade, q, ...opts], id) => ({ id, grade, q, answer: opts[0], options: opts }));
+const CIENCIAS = [
+  [1, 'Quantas patas tem uma aranha?', '8', '6', '4', '10'],
+  [1, 'Qual destes animais põe ovos?', 'A galinha', 'A vaca', 'O cão', 'O gato'],
+  [1, 'Qual destes é um fruto?', 'A maçã', 'A cenoura', 'A alface', 'A batata'],
+  [1, 'Que órgão usamos para ouvir?', 'Os ouvidos', 'Os olhos', 'O nariz', 'A língua'],
+  [1, 'Em que estação do ano caem as folhas de muitas árvores?', 'Outono', 'Verão', 'Primavera', 'Inverno'],
+  [1, 'De onde vem o mel?', 'Das abelhas', 'Das vacas', 'Das galinhas', 'Das árvores'],
+  [2, 'Que astro nos dá luz e calor durante o dia?', 'O Sol', 'A Lua', 'Marte', 'Uma estrela cadente'],
+  [2, 'O que acontece à água quando congela?', 'Transforma-se em gelo', 'Transforma-se em vapor', 'Desaparece', 'Fica quente'],
+  [2, 'Como se chama um animal que só come plantas?', 'Herbívoro', 'Carnívoro', 'Omnívoro', 'Insetívoro'],
+  [2, 'Quantos dentes de leite tem uma criança?', '20', '32', '10', '28'],
+  [2, 'Que parte da planta fica normalmente debaixo da terra?', 'A raiz', 'A flor', 'A folha', 'O fruto'],
+  [2, 'De que precisam as plantas para fazer o seu alimento?', 'De luz, água e ar', 'Só de escuridão', 'De leite', 'De areia'],
+  [3, 'Qual é o maior planeta do Sistema Solar?', 'Júpiter', 'Terra', 'Marte', 'Vénus'],
+  [3, 'Quanto tempo demora a Terra a dar uma volta completa ao Sol?', 'Cerca de um ano', 'Um dia', 'Um mês', 'Uma semana'],
+  [3, 'A que temperatura ferve a água, ao nível do mar?', '100 °C', '0 °C', '50 °C', '200 °C'],
+  [3, 'Que órgão bombeia o sangue pelo corpo?', 'O coração', 'Os pulmões', 'O estômago', 'O cérebro'],
+  [3, 'Qual destes materiais é atraído por um íman?', 'Ferro', 'Madeira', 'Plástico', 'Vidro'],
+  [3, 'Que gás o nosso corpo produz e deita fora quando expiramos?', 'Dióxido de carbono', 'Hélio', 'Hidrogénio', 'Ozono'],
+  [4, 'Qual é o planeta mais próximo do Sol?', 'Mercúrio', 'Vénus', 'Terra', 'Marte'],
+  [4, 'O que provoca o dia e a noite?', 'A rotação da Terra sobre si mesma', 'A volta da Terra à volta do Sol', 'As nuvens', 'A Lua a tapar o Sol'],
+  [4, 'Como se chamam os animais que têm coluna vertebral?', 'Vertebrados', 'Invertebrados', 'Insetos', 'Moluscos'],
+  [4, 'Qual destas é uma fonte de energia renovável?', 'O vento', 'O petróleo', 'O carvão', 'O gás natural'],
+  [4, 'Em que estado físico está o vapor de água?', 'Gasoso', 'Sólido', 'Líquido', 'Nenhum'],
+  [4, 'Que osso protege o cérebro?', 'O crânio', 'O fémur', 'As costelas', 'A tíbia'],
+  [5, 'Que gás as plantas libertam durante a fotossíntese?', 'Oxigénio', 'Dióxido de carbono', 'Azoto', 'Hélio'],
+  [5, 'Qual é o gás mais abundante no ar?', 'Azoto (nitrogénio)', 'Oxigénio', 'Dióxido de carbono', 'Árgon'],
+  [5, 'Como se chama a camada sólida mais externa da Terra?', 'Crosta', 'Manto', 'Núcleo externo', 'Núcleo interno'],
+  [5, 'Que tipo de rocha é o granito?', 'Magmática', 'Sedimentar', 'Metamórfica', 'Orgânica'],
+  [5, 'Com que alimentam os mamíferos as suas crias?', 'Com leite', 'Com sementes', 'Com insetos', 'Com néctar'],
+  [5, 'Como se chama a transformação de uma lagarta em borboleta?', 'Metamorfose', 'Fotossíntese', 'Germinação', 'Evaporação'],
+  [6, 'Onde começa a digestão?', 'Na boca', 'No estômago', 'No intestino delgado', 'No fígado'],
+  [6, 'Em que órgãos se fazem as trocas de oxigénio e dióxido de carbono com o sangue?', 'Nos pulmões', 'No coração', 'No estômago', 'Nos rins'],
+  [6, 'Que células do sangue transportam o oxigénio?', 'Glóbulos vermelhos', 'Glóbulos brancos', 'Plaquetas', 'Neurónios'],
+  [6, 'Que medicamento combate infeções causadas por bactérias?', 'Antibiótico', 'Analgésico', 'Anti-histamínico', 'Laxante'],
+  [6, 'Como se chama o transporte do pólen de uma flor para outra?', 'Polinização', 'Germinação', 'Fotossíntese', 'Transpiração'],
+  [6, 'Que órgãos filtram o sangue e produzem a urina?', 'Os rins', 'O fígado', 'O baço', 'O pâncreas'],
+  [7, 'Que cientista propôs a teoria da deriva continental?', 'Alfred Wegener', 'Charles Darwin', 'Isaac Newton', 'Galileu'],
+  [7, 'Como se chamava o supercontinente que existiu há cerca de 250 milhões de anos?', 'Pangeia', 'Atlântida', 'Lemúria', 'Eurásia'],
+  [7, 'O que são fósseis?', 'Restos ou vestígios de seres vivos preservados nas rochas', 'Rochas vulcânicas', 'Cristais de sal', 'Meteoritos'],
+  [7, 'Qual é a unidade de energia no Sistema Internacional?', 'Joule', 'Watt', 'Newton', 'Volt'],
+  [7, 'Quanto tempo demora a luz do Sol a chegar à Terra?', 'Cerca de 8 minutos', 'Cerca de 1 segundo', 'Cerca de 1 dia', 'Cerca de 1 ano'],
+  [7, 'Como se chama uma mistura em que não se distinguem os componentes, como água com açúcar dissolvido?', 'Mistura homogénea', 'Mistura heterogénea', 'Substância elementar', 'Composto'],
+  [8, 'Num ecossistema, como se chamam os seres que produzem o seu próprio alimento?', 'Produtores', 'Consumidores', 'Decompositores', 'Predadores'],
+  [8, 'Qual é a velocidade aproximada do som no ar?', '340 m/s', '300 000 km/s', '3 m/s', '34 000 m/s'],
+  [8, 'Que tipo de lente corrige a miopia?', 'Divergente', 'Convergente', 'Plana', 'Espelhada'],
+  [8, 'Qual é a fórmula química da água?', 'H₂O', 'CO₂', 'O₂', 'NaCl'],
+  [8, 'Uma solução com pH igual a 7 (a 25 °C) é:', 'Neutra', 'Ácida', 'Básica', 'Salgada'],
+  [8, 'Como se chama a reação de um combustível com o oxigénio que liberta energia?', 'Combustão', 'Fotossíntese', 'Fermentação', 'Evaporação'],
+  [9, 'Qual é a unidade de força no Sistema Internacional?', 'Newton', 'Joule', 'Watt', 'Pascal'],
+  [9, 'Qual é a carga elétrica do eletrão?', 'Negativa', 'Positiva', 'Neutra', 'Depende do átomo'],
+  [9, 'Qual é o símbolo químico do sódio?', 'Na', 'So', 'S', 'Sd'],
+  [9, 'Segundo a lei de Ohm, a resistência elétrica é igual a:', 'Tensão a dividir pela corrente (R = U / I)', 'Corrente vezes tensão', 'Potência a dividir pelo tempo', 'Tensão mais corrente'],
+  [9, 'Onde se encontra a maior parte do ADN de uma célula humana?', 'No núcleo', 'Na membrana', 'Nos ribossomas', 'Fora da célula'],
+  [9, 'Que hormona produzida pelo pâncreas faz baixar a glicose no sangue?', 'Insulina', 'Adrenalina', 'Testosterona', 'Melatonina'],
+  [9, 'Como se chama cada coluna da Tabela Periódica?', 'Grupo', 'Período', 'Isótopo', 'Ião'],
+  [10, 'Qual é a unidade básica estrutural e funcional dos seres vivos?', 'A célula', 'O átomo', 'O tecido', 'O órgão'],
+  [10, 'Que organelo produz a maior parte do ATP da célula?', 'Mitocôndria', 'Cloroplasto', 'Ribossoma', 'Lisossoma'],
+  [10, 'Que tipo de limite entre placas tectónicas origina as dorsais oceânicas?', 'Divergente', 'Convergente', 'Transformante', 'Passivo'],
+  [10, 'Que escala mede a magnitude de um sismo?', 'Escala de Richter', 'Escala de Beaufort', 'Escala de Mohs', 'Escala de Kelvin'],
+  [10, 'O número atómico de um elemento indica o número de:', 'Protões', 'Neutrões', 'Eletrões de valência', 'Nucleões'],
+  [10, 'A Primeira Lei da Termodinâmica é uma lei de conservação de quê?', 'Da energia', 'Da massa', 'Da carga elétrica', 'Do volume'],
+  [11, 'Em que fase da mitose os cromossomas se alinham no plano equatorial?', 'Metáfase', 'Prófase', 'Anáfase', 'Telófase'],
+  [11, 'Quem propôs a teoria da evolução por seleção natural?', 'Charles Darwin', 'Lamarck', 'Mendel', 'Pasteur'],
+  [11, 'Que tipo de rocha se forma pela deposição e compactação de sedimentos?', 'Sedimentar', 'Magmática', 'Metamórfica', 'Vulcânica'],
+  [11, 'Segundo a Segunda Lei de Newton, a força resultante é igual a:', 'Massa × aceleração', 'Massa × velocidade', 'Massa ÷ aceleração', 'Massa + aceleração'],
+  [11, 'As células resultantes da meiose têm, em relação à célula inicial:', 'Metade do número de cromossomas', 'O dobro dos cromossomas', 'O mesmo número de cromossomas', 'Nenhum cromossoma'],
+  [11, 'Qual é o valor aproximado da aceleração da gravidade à superfície da Terra?', '9,8 m/s²', '1 m/s²', '98 m/s²', '3,7 m/s²'],
+  [12, 'Quem descobriu as leis da hereditariedade estudando ervilheiras?', 'Gregor Mendel', 'Charles Darwin', 'James Watson', 'Louis Pasteur'],
+  [12, 'Quem descreveu a estrutura em dupla hélice do ADN, em 1953?', 'Watson e Crick', 'Mendel e Darwin', 'Marie Curie', 'Pasteur e Koch'],
+  [12, 'Que base azotada existe no ARN mas não no ADN?', 'Uracilo', 'Timina', 'Adenina', 'Guanina'],
+  [12, 'Qual é o valor aproximado da velocidade da luz no vazio?', '300 000 km/s', '340 m/s', '30 000 km/s', '3 000 000 km/s'],
+  [12, 'Que cientista formulou a equação E = mc²?', 'Albert Einstein', 'Isaac Newton', 'Niels Bohr', 'Max Planck'],
+  [12, 'Numa ligação covalente, os átomos partilham:', 'Eletrões', 'Protões', 'Neutrões', 'Núcleos'],
+];
+
+const FILOSOFIA = [
+  [10, 'Que palavra de origem grega significa "amor à sabedoria"?', 'Filosofia', 'Democracia', 'Teologia', 'Retórica'],
+  [10, 'A que filósofo grego se atribui a frase "Só sei que nada sei"?', 'Sócrates', 'Platão', 'Aristóteles', 'Tales de Mileto'],
+  [10, 'Que filósofo defendeu uma ética do dever, baseada no imperativo categórico?', 'Kant', 'Stuart Mill', 'Aristóteles', 'Nietzsche'],
+  [10, 'Para o utilitarismo de Stuart Mill, uma ação é correta se:', 'Promover a maior felicidade para o maior número', 'For feita por dever', 'Seguir a tradição', 'For ordenada pelo Estado'],
+  [10, 'Quem propôs a "posição original" e o "véu de ignorância" na sua teoria da justiça?', 'John Rawls', 'Robert Nozick', 'Thomas Hobbes', 'Platão'],
+  [10, 'Como se chama o problema de saber se as nossas ações são livres ou determinadas?', 'O problema do livre-arbítrio', 'O problema da indução', 'O problema do mal', 'O problema da demarcação'],
+  [10, 'O relativismo moral defende que:', 'O certo e o errado dependem da cultura ou do indivíduo', 'Há verdades morais universais', 'Só as consequências importam', 'Não existe qualquer moral'],
+  [10, 'Num argumento dedutivo válido com premissas verdadeiras, a conclusão é:', 'Necessariamente verdadeira', 'Provavelmente verdadeira', 'Necessariamente falsa', 'Impossível de avaliar'],
+  [10, 'Como se chama a falácia que ataca a pessoa em vez do seu argumento?', 'Ad hominem', 'Apelo à autoridade', 'Falso dilema', 'Petição de princípio'],
+  [11, 'Que filósofo escreveu "Penso, logo existo"?', 'Descartes', 'Hume', 'Locke', 'Kant'],
+  [11, 'Para Hume, todas as nossas ideias derivam de:', 'Impressões (da experiência)', 'Ideias inatas', 'Revelação divina', 'Razão pura'],
+  [11, 'Que filósofo da ciência propôs o critério da falsificabilidade?', 'Karl Popper', 'Thomas Kuhn', 'Descartes', 'Francis Bacon'],
+  [11, 'Como chamou Thomas Kuhn às grandes mudanças na ciência?', 'Mudanças de paradigma', 'Falsificações', 'Induções', 'Dogmas'],
+  [11, 'Que filósofo apresentou o problema da indução?', 'David Hume', 'Descartes', 'Platão', 'Santo Agostinho'],
+  [11, 'Como se chama a corrente que defende que o conhecimento assenta sobretudo na razão?', 'Racionalismo', 'Empirismo', 'Ceticismo', 'Pragmatismo'],
+  [11, 'Como se chama o processo de pôr tudo em dúvida usado por Descartes para encontrar uma certeza?', 'Dúvida metódica', 'Fé', 'Indução', 'Senso comum'],
+  [11, 'Que ramo da filosofia estuda o conhecimento?', 'Epistemologia', 'Estética', 'Ética', 'Lógica'],
+  [12, 'Na Alegoria da Caverna, a que corresponde o mundo das sombras?', 'Ao mundo sensível das aparências', 'Ao mundo das Ideias', 'À sabedoria', 'À justiça'],
+  [12, 'Para Aristóteles, como se alcança a felicidade (eudaimonia)?', 'Com uma vida virtuosa, guiada pela razão', 'Com prazeres imediatos', 'Com riqueza', 'Com obediência cega'],
+  [12, 'Que filósofo escreveu o Leviatã e defendeu um Estado forte para evitar a "guerra de todos contra todos"?', 'Thomas Hobbes', 'Rousseau', 'John Locke', 'Karl Marx'],
+  [12, 'Que filósofo escreveu "Deus está morto"?', 'Nietzsche', 'Kant', 'Sartre', 'Descartes'],
+  [12, 'Para o existencialismo de Sartre, a existência precede a:', 'Essência', 'Razão', 'Liberdade', 'Morte'],
+  [12, 'Que filósofo, de família judaica portuguesa, escreveu a Ética no século XVII?', 'Espinosa', 'Descartes', 'Leibniz', 'Pascal'],
+  [12, 'Que ramo da filosofia estuda o belo e a arte?', 'Estética', 'Ética', 'Lógica', 'Metafísica'],
+];
+
+export const SUBJECTS = { historia: 'História', ciencias: 'Ciências', filosofia: 'Filosofia' };
+
+export const QUESTIONS = [
+  ...HISTORIA.map((r) => ['historia', ...r]),
+  ...CIENCIAS.map((r) => ['ciencias', ...r]),
+  ...FILOSOFIA.map((r) => ['filosofia', ...r]),
+].map(([subject, grade, q, ...opts], id) => ({ id, subject, grade, q, answer: opts[0], options: opts }));
 
 // Ano de escolaridade a partir da idade (6 anos → 1.º ano … 17 ou mais → 12.º ano)
 export function gradeForAge(age) {
   return Math.max(1, Math.min(12, Math.round(age) - 5));
 }
 
-// Escolhe uma pergunta do ano do jogador; se já não houver, procura nos anos vizinhos
+// Escolhe uma pergunta do ano do jogador, sorteando primeiro a disciplina
+// (História, Ciências e, do 10.º ano em diante, Filosofia); se já não houver, procura nos anos vizinhos
 export function pickQuestion(grade, used, rand = Math.random) {
   for (let delta = 0; delta < 12; delta++) {
     for (const g of delta === 0 ? [grade] : [grade - delta, grade + delta]) {
-      const pool = QUESTIONS.filter((q) => q.grade === g && !used.has(q.id));
-      if (pool.length) {
+      const all = QUESTIONS.filter((q) => q.grade === g && !used.has(q.id));
+      if (all.length) {
+        const subjects = [...new Set(all.map((q) => q.subject))];
+        const subject = subjects[Math.floor(rand() * subjects.length)];
+        const pool = all.filter((q) => q.subject === subject);
         const q = pool[Math.floor(rand() * pool.length)];
         used.add(q.id);
         const options = [...q.options];

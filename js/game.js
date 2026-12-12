@@ -5,7 +5,7 @@ import { gradeForAge } from './questions.js';
 // O Minotauro nunca se afasta mais do que LEASH casas (pelo labirinto) do centro
 export const LEASH = 6;
 
-// Poderes comprados com pontos ganhos nas perguntas de História
+// Poderes comprados com pontos ganhos nas perguntas
 export const POWERS = [
   { id: 'map', cost: 3, name: 'Visão de Dédalo', desc: 'Vês o mapa do labirinto durante 1 segundo.' },
   { id: 'move', cost: 4, name: 'Engano de Hermes', desc: 'O Minotauro é levado para outro sítio — sem saberes para onde.' },

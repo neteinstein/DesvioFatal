@@ -18,9 +18,9 @@ Funciona no browser do telemóvel, tablet ou computador. Joga-se num só disposi
 - Quem **tocar no Minotauro** (entrar na casa dele, ou ser apanhado) perde. Se todos forem apanhados, ganha o Minotauro.
 - **Ganha o primeiro herói a chegar ao centro** (o altar dourado).
 
-### Perguntas de História e poderes
+### Perguntas e poderes
 
-- Na escolha do herói, cada jogador indica a sua **idade**. As perguntas são do ano de escolaridade correspondente (6 anos → 1.º ano … 17 anos ou mais → 12.º ano), com base no programa português (Estudo do Meio, HGP, História e História A).
+- Na escolha do herói, cada jogador indica a sua **idade**. As perguntas são do ano de escolaridade correspondente (6 anos → 1.º ano … 17 anos ou mais → 12.º ano), com base no programa português: **História** (Estudo do Meio, HGP, História, História A), **Ciências** (Estudo do Meio, Ciências Naturais, Físico-Química, Biologia e Geologia) e, do 10.º ano em diante, **Filosofia**. A disciplina de cada pergunta é sorteada.
 - No início de cada vez, o herói pode **responder a uma pergunta ou passar**. Se acertar, ganha **1 ponto**.
 - Os pontos compram poderes, e são descontados logo que o poder é usado:
 
@@ -70,7 +70,7 @@ Cada jogador pode trocar a cor da peça por outra da paleta (cada cor só pode s
 - `js/game.js` — regras, turnos e inteligência do Minotauro
 - `js/world.js`, `js/pieces.js`, `js/textures.js` — cena 3D (Three.js), peças e texturas procedimentais
 - `js/characters.js` — personagens, cores e ícones
-- `js/questions.js` — perguntas de História do 1.º ao 12.º ano
+- `js/questions.js` — perguntas de História, Ciências e Filosofia do 1.º ao 12.º ano
 - `js/audio.js` — efeitos sonoros sintetizados
 
 Não há passo de compilação: é um site estático. Para jogar localmente, serve a pasta com qualquer servidor HTTP (por exemplo `python3 -m http.server`) e abre `http://localhost:8000`.

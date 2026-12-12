@@ -1,7 +1,7 @@
 // Desvio Fatal — interface, ecrãs e ciclo de jogo.
 import { generateBoard } from './maze.js';
 import { Game, LEASH, POWERS } from './game.js';
-import { pickQuestion, gradeForAge } from './questions.js';
+import { pickQuestion, gradeForAge, SUBJECTS } from './questions.js';
 import { World } from './world.js';
 import { CHARACTERS, PALETTE, COLOR_NAMES, ICONS, MINOTAUR_ICON } from './characters.js';
 import * as sfx from './audio.js';
@@ -124,7 +124,7 @@ function rulesScreen(back) {
         <li>O Minotauro vai sempre na direção do herói mais próximo, mas nunca se afasta mais de ${LEASH} casas do centro.</li>
         <li>Na tua vez lanças o dado e avanças até esse número de casas, <b>uma de cada vez</b>, em primeira pessoa. Não podes atravessar paredes. Rodar para olhar em volta e para trás é grátis. Podes terminar a vez mais cedo.</li>
         <li>Quem <b>tocar no Minotauro</b> — entrando na casa dele ou sendo apanhado — perde. Se todos forem apanhados, ganha o Minotauro.</li>
-        <li>No início de cada vez, o herói pode responder a uma <b>pergunta de História</b> do seu ano de escolaridade (1.º ao 12.º, calculado pela idade) ou passar. Se acertar, ganha <b>1 ponto</b>.</li>
+        <li>No início de cada vez, o herói pode responder a uma <b>pergunta</b> de História ou Ciências (e Filosofia a partir do 10.º ano), do seu ano de escolaridade (1.º ao 12.º, calculado pela idade), ou passar. Se acertar, ganha <b>1 ponto</b>.</li>
         <li><b>Poderes</b> (os pontos são gastos ao usar): ⭐3 <i>Visão de Dédalo</i> — ver o mapa durante 1 segundo; ⭐4 <i>Engano de Hermes</i> — o Minotauro muda de sítio, sem se saber para onde; ⭐5 <i>Ira de Poseidon</i> — as paredes do labirinto mudam para todos.</li>
         <li>Cada herói deixa no chão o seu <b>fio de Ariadne</b> colorido. O feixe dourado no céu marca o centro.</li>
         <li><b>Controlos:</b> setas no ecrã, ou no teclado: ← → rodar, ↑ avançar, ↓ olhar para trás, Espaço para lançar o dado / terminar a vez, P para os poderes.</li>
@@ -147,7 +147,7 @@ function defaultFor(p) {
 
 function gradeLabel(age) {
   const g = gradeForAge(age);
-  return `Perguntas de História do ${g}.º ano${age >= 18 ? ' (adulto)' : ''}`;
+  return `Perguntas do ${g}.º ano${age >= 18 ? ' (adulto)' : ''}: História, Ciências${g >= 10 ? ' e Filosofia' : ''}`;
 }
 
 function playerSetup(p) {
@@ -263,7 +263,7 @@ function introScreen() {
       <div class="meander"></div>
       <div class="goal win"><span class="gi">🏛️</span><div><b>Objetivo</b><p>Ser o primeiro herói a chegar ao <b>centro do labirinto</b>, onde brilha o altar dourado. Procura o feixe de luz no céu.</p></div></div>
       <div class="goal lose"><span class="gi">${MINOTAUR_ICON}</span><div><b>Como se perde</b><p>Se <b>tocares no Minotauro</b> — entrares na casa dele ou ele te apanhar — estás fora do jogo. Ele começa no centro, persegue o herói mais próximo e nunca se afasta mais de ${LEASH} casas do centro. Se todos forem apanhados, ganha o Minotauro.</p></div></div>
-      <div class="goal tip"><span class="gi">⭐</span><div><b>Ajudas</b><p>Em cada vez podes responder a uma pergunta de História: se acertares ganhas 1 ponto. Com pontos usas poderes — ver o mapa, enganar o Minotauro ou mudar as paredes.</p></div></div>
+      <div class="goal tip"><span class="gi">⭐</span><div><b>Ajudas</b><p>Em cada vez podes responder a uma pergunta de História, Ciências ou Filosofia: se acertares ganhas 1 ponto. Com pontos usas poderes — ver o mapa, enganar o Minotauro ou mudar as paredes.</p></div></div>
       <p class="muted">A seguir vais ver o mapa completo durante <b>3 segundos</b>. Depois disso, só o verás com poderes. Memoriza o caminho!</p>
       <button class="btn" id="seeMap">Ver o mapa</button>
     </div>`);
@@ -434,7 +434,7 @@ function questionScreen(p) {
   phase = 'question';
   show(`
     <div class="panel quiz" style="--c:${p.color}">
-      <div class="progress">PERGUNTA DE HISTÓRIA · ${q.grade}.º ANO</div>
+      <div class="progress">PERGUNTA DE ${SUBJECTS[q.subject].toUpperCase()} · ${q.grade}.º ANO</div>
       <p class="muted">Acerta e ganha 1 ponto. ⭐ Tens ${p.points} ${p.points === 1 ? 'ponto' : 'pontos'}.</p>
       <h2 class="q">${esc(q.q)}</h2>
       <div class="opts">${q.options.map((o, k) => `<button class="opt" data-k="${k}">${esc(o)}</button>`).join('')}</div>
@@ -496,7 +496,7 @@ function powersScreen() {
     <div class="panel" style="--c:${p.color}">
       <div class="progress">PODERES DOS DEUSES</div>
       <h2>⭐ ${p.points} ${p.points === 1 ? 'ponto' : 'pontos'}</h2>
-      <p class="muted">Ganha pontos a acertar nas perguntas de História. Os pontos são gastos quando usas o poder.</p>
+      <p class="muted">Ganha pontos a acertar nas perguntas. Os pontos são gastos quando usas o poder.</p>
       <div class="powers">${POWERS.map((w) => `
         <button class="power" data-id="${w.id}" ${p.points < w.cost ? 'disabled' : ''}>
           <span class="cost">⭐ ${w.cost}</span>
