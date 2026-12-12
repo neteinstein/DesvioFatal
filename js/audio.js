@@ -119,3 +119,18 @@ export function doom() {
     o.start(t); o.stop(t + 1.3);
   });
 }
+
+export function quake() {
+  const c = ac(); if (!c || muted) return;
+  const t = c.currentTime;
+  const n = c.createBufferSource();
+  n.buffer = noiseBuffer(c, 2);
+  const f = c.createBiquadFilter();
+  f.type = 'lowpass'; f.frequency.value = 160;
+  n.connect(f);
+  env(c, f, t, 0.1, 1.2, 1.9);
+  const o = c.createOscillator();
+  o.type = 'sine'; o.frequency.setValueAtTime(45, t); o.frequency.linearRampToValueAtTime(30, t + 1.8);
+  env(c, o, t, 0.1, 0.6, 1.8);
+  n.start(t); o.start(t); o.stop(t + 2);
+}

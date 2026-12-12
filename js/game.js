@@ -1,8 +1,16 @@
 // Regras do jogo (sem gráficos): jogadores, turnos e o Minotauro.
-import { DIRS } from './maze.js';
+import { DIRS, regenerateWalls } from './maze.js';
+import { gradeForAge } from './questions.js';
 
 // O Minotauro nunca se afasta mais do que LEASH casas (pelo labirinto) do centro
 export const LEASH = 6;
+
+// Poderes comprados com pontos ganhos nas perguntas de História
+export const POWERS = [
+  { id: 'map', cost: 3, name: 'Visão de Dédalo', desc: 'Vês o mapa do labirinto durante 1 segundo.' },
+  { id: 'move', cost: 4, name: 'Engano de Hermes', desc: 'O Minotauro é levado para outro sítio — sem saberes para onde.' },
+  { id: 'walls', cost: 5, name: 'Ira de Poseidon', desc: 'Um terramoto muda as paredes do labirinto para todos os jogadores.' },
+];
 
 export class Game {
   constructor(board, playerConfigs, rand = Math.random) {
@@ -13,6 +21,11 @@ export class Game {
       name: cfg.name,
       charId: cfg.charId,
       color: cfg.color,
+      age: cfg.age ?? 12,
+      grade: gradeForAge(cfg.age ?? 12),
+      points: 0,
+      asked: false,
+      news: [],
       cell: board.starts[k],
       facing: this.bestInitialFacing(board.starts[k]),
       alive: true,
@@ -29,6 +42,7 @@ export class Game {
     this.round = 0;
     this.turnPos = -1;
     this.winner = null;
+    this.usedQuestions = new Set();
   }
 
   bestInitialFacing(cell) {
@@ -81,13 +95,22 @@ export class Game {
     result.target = target.id;
     for (let s = 0; s < roll; s++) {
       const cur = this.minotaur.cell;
-      let options = [], bestD = targetDist[cur];
-      for (let d = 0; d < 4; d++) {
-        if (!b.canMove(cur, d)) continue;
-        const nb = b.neighbor(cur, d);
-        if (nb < 0 || this.distCenter[nb] > LEASH) continue;
-        if (targetDist[nb] < bestD) { bestD = targetDist[nb]; options = [d]; }
-        else if (targetDist[nb] === bestD && bestD < targetDist[cur]) options.push(d);
+      const dc = this.distCenter;
+      let options = [];
+      if (dc[cur] > LEASH) {
+        // fora da sua zona (por exemplo depois de as paredes mudarem): volta para o centro
+        for (let d = 0; d < 4; d++) {
+          if (b.canMove(cur, d) && dc[b.neighbor(cur, d)] < dc[cur]) options.push(d);
+        }
+      } else {
+        let bestD = targetDist[cur];
+        for (let d = 0; d < 4; d++) {
+          if (!b.canMove(cur, d)) continue;
+          const nb = b.neighbor(cur, d);
+          if (nb < 0 || dc[nb] > LEASH) continue;
+          if (targetDist[nb] < bestD) { bestD = targetDist[nb]; options = [d]; }
+          else if (targetDist[nb] === bestD && bestD < targetDist[cur]) options.push(d);
+        }
       }
       if (!options.length) break;
       const d = options[Math.floor(this.rand() * options.length)];
@@ -119,4 +142,34 @@ export class Game {
   }
 
   distanceToCenter(p) { return this.distCenter[p.cell]; }
+
+  // Usa um poder: desconta os pontos logo que é ativado
+  usePower(p, powerId) {
+    const power = POWERS.find((x) => x.id === powerId);
+    if (!power || p.points < power.cost) return null;
+    p.points -= power.cost;
+    if (powerId === 'move') this.relocateMinotaur();
+    if (powerId === 'walls') this.reshuffleWalls();
+    for (const o of this.players) if (o !== p && o.alive) o.news.push({ by: p.id, power: powerId });
+    return power;
+  }
+
+  // Leva o Minotauro para outra casa da sua zona, longe dos jogadores
+  relocateMinotaur() {
+    const occupied = new Set(this.alivePlayers().map((p) => p.cell));
+    const options = [];
+    for (let id = 0; id < this.distCenter.length; id++) {
+      const d = this.distCenter[id];
+      if (d < 0 || d > LEASH || id === this.minotaur.cell || occupied.has(id)) continue;
+      options.push(id);
+    }
+    if (!options.length) return;
+    this.minotaur.cell = options[Math.floor(this.rand() * options.length)];
+    this.minotaur.facing = Math.floor(this.rand() * 4);
+  }
+
+  reshuffleWalls() {
+    regenerateWalls(this.board, this.rand);
+    this.distCenter = this.board.bfs(this.board.center);
+  }
 }

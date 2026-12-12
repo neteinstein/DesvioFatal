@@ -101,6 +101,54 @@ export class Board {
   }
 }
 
+// Labirinto perfeito por "recursive backtracker" (corredores longos)
+function carvePerfect(b, rand) {
+  const visited = new Uint8Array(b.W * b.H);
+  const stack = [b.center];
+  visited[b.center] = 1;
+  while (stack.length) {
+    const c = stack[stack.length - 1];
+    const options = [];
+    for (let d = 0; d < 4; d++) {
+      const nb = b.neighbor(c, d);
+      if (nb >= 0 && !visited[nb]) options.push(d);
+    }
+    if (!options.length) { stack.pop(); continue; }
+    const d = options[Math.floor(rand() * options.length)];
+    b.carve(c, d);
+    const nb = b.neighbor(c, d);
+    visited[nb] = 1;
+    stack.push(nb);
+  }
+}
+
+// Câmara central 3x3, o covil do Minotauro
+function openChamber(b) {
+  const [ci, cj] = b.ij(b.center);
+  for (let dj = -1; dj <= 1; dj++)
+    for (let di = -1; di <= 1; di++) {
+      const id = b.id(ci + di, cj + dj);
+      if (!b.inside[id]) continue;
+      if (di < 1) b.carve(id, 1);
+      if (dj < 1) b.carve(id, 2);
+    }
+}
+
+// Poder "Ira de Poseidon": refaz todas as paredes do labirinto, mantendo a forma
+// do tabuleiro e a posição das peças. Todas as casas continuam ligadas ao centro.
+export function regenerateWalls(b, rand = Math.random) {
+  b.open.fill(0);
+  carvePerfect(b, rand);
+  for (let k = 0; k < b.inside.length; k++) {
+    if (!b.inside[k]) continue;
+    for (const d of [1, 2]) {
+      const nb = b.neighbor(k, d);
+      if (nb >= 0 && !b.canMove(k, d) && rand() < 0.07) b.carve(k, d);
+    }
+  }
+  openChamber(b);
+}
+
 function tryGenerate(n, R, rand) {
   const b = new Board(R, n);
   const rho = R + 0.45;
@@ -137,34 +185,8 @@ function tryGenerate(n, R, rand) {
     b.starts.push(best);
   }
 
-  // Labirinto perfeito por "recursive backtracker" (corredores longos)
-  const visited = new Uint8Array(b.W * b.H);
-  const stack = [b.center];
-  visited[b.center] = 1;
-  while (stack.length) {
-    const c = stack[stack.length - 1];
-    const options = [];
-    for (let d = 0; d < 4; d++) {
-      const nb = b.neighbor(c, d);
-      if (nb >= 0 && !visited[nb]) options.push(d);
-    }
-    if (!options.length) { stack.pop(); continue; }
-    const d = options[Math.floor(rand() * options.length)];
-    b.carve(c, d);
-    const nb = b.neighbor(c, d);
-    visited[nb] = 1;
-    stack.push(nb);
-  }
-
-  // Câmara central 3x3, o covil do Minotauro
-  const [ci, cj] = b.ij(b.center);
-  for (let dj = -1; dj <= 1; dj++)
-    for (let di = -1; di <= 1; di++) {
-      const id = b.id(ci + di, cj + dj);
-      if (!b.inside[id]) continue;
-      if (di < 1) b.carve(id, 1);
-      if (dj < 1) b.carve(id, 2);
-    }
+  carvePerfect(b, rand);
+  openChamber(b);
   return b;
 }
 

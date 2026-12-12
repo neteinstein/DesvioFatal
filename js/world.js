@@ -97,57 +97,7 @@ export class World {
     floor.rotation.x = -Math.PI / 2;
     group.add(floor);
 
-    // paredes (InstancedMesh)
-    const edges = [];
-    const ins = (i, j) => board.isInside(i, j);
-    for (let j = 0; j <= H; j++)
-      for (let i = 0; i < W; i++) {
-        const a = ins(i, j - 1), b = ins(i, j);
-        if (!a && !b) continue;
-        if (a && b && board.canMove(board.id(i, j), 0)) continue;
-        edges.push({ x: (i - R) * CELL, z: (j - R - 0.5) * CELL, h: true });
-      }
-    for (let i = 0; i <= W; i++)
-      for (let j = 0; j < H; j++) {
-        const a = ins(i - 1, j), b = ins(i, j);
-        if (!a && !b) continue;
-        if (a && b && board.canMove(board.id(i, j), 3)) continue;
-        edges.push({ x: (i - R - 0.5) * CELL, z: (j - R) * CELL, h: false });
-      }
-    const wt = wallTexture();
-    const wallMat = new THREE.MeshStandardMaterial({ map: wt, roughness: 0.9 });
-    const wallGeo = new THREE.BoxGeometry(CELL + WALL_T, WALL_H, WALL_T);
-    const walls = new THREE.InstancedMesh(wallGeo, wallMat, edges.length);
-    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(1, 1, 1);
-    const rotY = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2);
-    edges.forEach((e, k) => {
-      m.compose(new THREE.Vector3(e.x, WALL_H / 2, e.z), e.h ? q : rotY, s);
-      walls.setMatrixAt(k, m);
-    });
-    group.add(walls);
-
-    // tochas nas paredes
-    this.flames = [];
-    const rand = mulberry32(board.R * 31 + board.n);
-    const flameTex = glowTexture();
-    const bracketMat = new THREE.MeshStandardMaterial({ color: 0x3a2a1a, metalness: 0.6, roughness: 0.5 });
-    for (let id = 0; id < board.inside.length; id++) {
-      if (!board.inside[id] || rand() > 0.09) continue;
-      const walled = [0, 1, 2, 3].filter((d) => !board.canMove(id, d));
-      if (!walled.length) continue;
-      const d = walled[Math.floor(rand() * walled.length)];
-      const c = this.cellPos(board, id);
-      const off = CELL / 2 - WALL_T / 2 - 0.08;
-      const p = new THREE.Vector3(c.x + DIRS[d].di * off, 1.75, c.z + DIRS[d].dj * off);
-      const bracket = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.03, 0.35, 8), bracketMat);
-      bracket.position.copy(p);
-      group.add(bracket);
-      const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
-      spr.position.set(p.x, p.y + 0.3, p.z);
-      spr.scale.set(0.5, 0.7, 0.5);
-      group.add(spr);
-      this.flames.push({ spr, phase: rand() * 10 });
-    }
+    this.buildWalls(board);
 
     // centro: mosaico dourado, altar e feixe de luz sagrada
     const center = this.cellPos(board, board.center);
@@ -181,6 +131,84 @@ export class World {
 
     // rastos ("fio de Ariadne") de cada jogador
     this.trails = new Map();
+  }
+
+  // Paredes e tochas (num grupo próprio, para poderem ser refeitas pelo poder de Poseidon)
+  buildWalls(board) {
+    if (this.wallGroup) this.boardGroup.remove(this.wallGroup);
+    const wg = new THREE.Group();
+    this.wallGroup = wg;
+    this.boardGroup.add(wg);
+    const R = board.R, W = board.W, H = board.H;
+    // paredes (InstancedMesh)
+    const edges = [];
+    const ins = (i, j) => board.isInside(i, j);
+    for (let j = 0; j <= H; j++)
+      for (let i = 0; i < W; i++) {
+        const a = ins(i, j - 1), b = ins(i, j);
+        if (!a && !b) continue;
+        if (a && b && board.canMove(board.id(i, j), 0)) continue;
+        edges.push({ x: (i - R) * CELL, z: (j - R - 0.5) * CELL, h: true });
+      }
+    for (let i = 0; i <= W; i++)
+      for (let j = 0; j < H; j++) {
+        const a = ins(i - 1, j), b = ins(i, j);
+        if (!a && !b) continue;
+        if (a && b && board.canMove(board.id(i, j), 3)) continue;
+        edges.push({ x: (i - R - 0.5) * CELL, z: (j - R) * CELL, h: false });
+      }
+    const wt = wallTexture();
+    const wallMat = new THREE.MeshStandardMaterial({ map: wt, roughness: 0.9 });
+    const wallGeo = new THREE.BoxGeometry(CELL + WALL_T, WALL_H, WALL_T);
+    const walls = new THREE.InstancedMesh(wallGeo, wallMat, edges.length);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(1, 1, 1);
+    const rotY = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2);
+    edges.forEach((e, k) => {
+      m.compose(new THREE.Vector3(e.x, WALL_H / 2, e.z), e.h ? q : rotY, s);
+      walls.setMatrixAt(k, m);
+    });
+    wg.add(walls);
+
+    // tochas nas paredes
+    this.flames = [];
+    const rand = mulberry32(board.R * 31 + board.n);
+    const flameTex = glowTexture();
+    const bracketMat = new THREE.MeshStandardMaterial({ color: 0x3a2a1a, metalness: 0.6, roughness: 0.5 });
+    for (let id = 0; id < board.inside.length; id++) {
+      if (!board.inside[id] || rand() > 0.09) continue;
+      const walled = [0, 1, 2, 3].filter((d) => !board.canMove(id, d));
+      if (!walled.length) continue;
+      const d = walled[Math.floor(rand() * walled.length)];
+      const c = this.cellPos(board, id);
+      const off = CELL / 2 - WALL_T / 2 - 0.08;
+      const p = new THREE.Vector3(c.x + DIRS[d].di * off, 1.75, c.z + DIRS[d].dj * off);
+      const bracket = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.03, 0.35, 8), bracketMat);
+      bracket.position.copy(p);
+      wg.add(bracket);
+      const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+      spr.position.set(p.x, p.y + 0.3, p.z);
+      spr.scale.set(0.5, 0.7, 0.5);
+      wg.add(spr);
+      this.flames.push({ spr, phase: rand() * 10 });
+    }
+
+  }
+
+  clearTrails() {
+    for (const t of this.trails.values()) { t.mesh.count = 0; t.mesh.instanceMatrix.needsUpdate = true; }
+  }
+
+  // Tremor de terra: abana a câmara
+  async shake(ms = 1200) {
+    await this.tween(ms, (t) => {
+      const k = (1 - t) * 0.12;
+      this.bob = (Math.random() - 0.5) * k;
+      this.applyCamera();
+      this.camera.rotation.z = (Math.random() - 0.5) * k * 0.5;
+    });
+    this.bob = 0;
+    this.camera.rotation.z = 0;
+    this.applyCamera();
   }
 
   addPlayerPiece(pid, charId, color) {
