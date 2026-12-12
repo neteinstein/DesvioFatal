@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0c1c" />
+  <meta name="description" content="Desvio Fatal — um jogo de tabuleiro virtual no Labirinto do Minotauro, em primeira pessoa." />
+  <title>Desvio Fatal — O Labirinto do Minotauro</title>
+  <meta name="claude:search" content="Jogo de tabuleiro virtual em 3D na primeira pessoa, passado no labirinto de Creta da Grécia Antiga. De 2 a 7 heróis escolhem personagem, cor e nome, lançam o dado e correm pelo labirinto até ao centro, fugindo ao Minotauro e ao seu dado negro. Estilo dungeon crawler noturno com paredes de pedra, meandros gregos e tochas." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="view"></canvas>
+
+  <div id="hud" hidden>
+    <div class="hud-top">
+      <div id="chip" class="chip"></div>
+      <div class="hud-mid">
+        <div id="round" class="round"></div>
+        <div id="steps" class="steps"></div>
+      </div>
+      <div class="hud-right">
+        <div id="compass" class="compass" title="Bússola de Ariadne: aponta para o centro">
+          <div class="needle"></div><span>N</span>
+        </div>
+      </div>
+    </div>
+    <div id="roster" class="roster"></div>
+    <div id="toast" class="toast"></div>
+    <div id="hudDie" class="hud-die" hidden></div>
+    <div class="controls">
+      <div class="pad">
+        <button id="btnLeft" class="pad-btn" aria-label="Rodar para a esquerda">⟲</button>
+        <button id="btnFwd" class="pad-btn fwd" aria-label="Avançar">▲</button>
+        <button id="btnRight" class="pad-btn" aria-label="Rodar para a direita">⟳</button>
+        <button id="btnBack" class="pad-btn small" aria-label="Olhar para trás">↻ 180°</button>
+      </div>
+      <button id="btnAction" class="btn action"></button>
+      <div class="keys-hint">Teclado: ← → rodar · ↑ avançar · ↓ olhar para trás · Espaço lançar / terminar</div>
+    </div>
+    <button id="btnMenu" class="icon-btn menu-btn" aria-label="Menu">☰</button>
+  </div>
+
+  <div id="screen" class="screen"></div>
+  <div id="flash" class="flash"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
