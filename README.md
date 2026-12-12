@@ -56,4 +56,4 @@ Não há passo de compilação: é um site estático. Para jogar localmente, ser
 
 ## Publicação
 
-Cada push para `main` publica o site na branch `gh-pages` através do workflow `.github/workflows/pages.yml`, servida pelo GitHub Pages.
+Cada push para `main` publica o site no GitHub Pages através do workflow `.github/workflows/pages.yml` (`actions/deploy-pages`). Requer, uma única vez, Settings → Pages → Source → **GitHub Actions**. O workflow também pode ser corrido à mão em Actions → "Publicar no GitHub Pages" → Run workflow.
