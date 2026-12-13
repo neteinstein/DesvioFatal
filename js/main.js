@@ -30,15 +30,17 @@ function loadConfig() {
 function saveConfig() {
   try { localStorage.setItem('desviofatal', JSON.stringify(config)); } catch { /* sem armazenamento */ }
 }
-sfx.setMuted(!config.sound);
+// Com a música desligada, os efeitos de som também ficam calados
+const applyMute = () => sfx.setMuted(!config.sound || !config.music);
+applyMute();
 window.addEventListener('pointerdown', () => { sfx.unlock(); if (config.music) sfx.setMusic(true); renderMusicBtn(); }, { once: true });
 
 // Botão de música no canto superior direito (visível em todos os ecrãs)
 function renderMusicBtn() {
   const b = $('#btnMusic');
   b.classList.toggle('off', !config.music);
-  b.setAttribute('aria-label', config.music ? 'Desligar a música' : 'Ligar a música');
-  b.title = config.music ? 'Música: ligada' : 'Música: desligada';
+  b.setAttribute('aria-label', config.music ? 'Desligar a música e os sons' : 'Ligar a música e os sons');
+  b.title = config.music ? 'Música e sons: ligados' : 'Música e sons: desligados';
 }
 $('#btnMusic').addEventListener('click', (e) => {
   e.stopPropagation();
@@ -46,6 +48,7 @@ $('#btnMusic').addEventListener('click', (e) => {
   saveConfig();
   sfx.unlock();
   sfx.setMusic(config.music);
+  applyMute();
   renderMusicBtn();
 });
 renderMusicBtn();
@@ -125,7 +128,7 @@ function rulesScreen(back) {
         <li>O Minotauro vai sempre na direção do herói mais próximo, mas nunca se afasta mais de ${LEASH} casas do centro.</li>
         <li>Na tua vez lanças o dado e avanças até esse número de casas, <b>uma de cada vez</b>, em primeira pessoa. Não podes atravessar paredes. Rodar para olhar em volta e para trás é grátis. Podes terminar a vez mais cedo.</li>
         <li>Quem <b>tocar no Minotauro</b> — entrando na casa dele ou sendo apanhado — perde. Se todos forem apanhados, ganha o Minotauro.</li>
-        <li>No início de cada vez, o herói pode responder a uma <b>pergunta</b> de História ou Ciências (e Filosofia a partir do 10.º ano), do seu ano de escolaridade (1.º ao 12.º, calculado pela idade), ou passar. Se acertar, ganha <b>1 ponto</b>.</li>
+        <li>No início de cada vez, o herói pode responder a uma <b>pergunta</b> de História ou Ciências (e Filosofia a partir do 10.º ano), do seu ano de escolaridade (1.º ao 12.º, calculado pela idade), ou passar. Se acertar, ganha <b>1 ponto</b>. Quem tem <b>${NO_QUESTIONS_AGE} anos ou menos</b> não tem perguntas: joga só com o labirinto.</li>
         <li><b>Poderes</b> (os pontos são gastos ao usar): ⭐3 <i>Visão de Dédalo</i> — ver o mapa durante 1 segundo; ⭐4 <i>Engano de Hermes</i> — o Minotauro muda de sítio, sem se saber para onde; ⭐5 <i>Ira de Poseidon</i> — as paredes do labirinto mudam para todos.</li>
         <li>Cada herói deixa no chão o seu <b>fio de Ariadne</b> colorido. O feixe dourado no céu marca o centro.</li>
         <li><b>Controlos:</b> setas no ecrã, ou no teclado: ← → rodar, ↑ avançar, ↓ olhar para trás, Espaço para lançar o dado / terminar a vez, P para os poderes.</li>
@@ -146,7 +149,12 @@ function defaultFor(p) {
   return { name: cur?.name || `Jogador ${p + 1}`, age: cur?.age ?? 12, charId: ch.id, color };
 }
 
+// Até aos 6 anos não há perguntas (nem pontos e poderes): joga-se só com o labirinto
+const NO_QUESTIONS_AGE = 6;
+const playsQuiz = (p) => p.age > NO_QUESTIONS_AGE;
+
 function gradeLabel(age) {
+  if (age <= NO_QUESTIONS_AGE) return 'Sem perguntas: joga só com o labirinto';
   const g = gradeForAge(age);
   return `Perguntas do ${g}.º ano${age >= 18 ? ' (adulto)' : ''}: História, Ciências${g >= 10 ? ' e Filosofia' : ''}`;
 }
@@ -417,7 +425,17 @@ function beginTurn(p) {
   setAction('🎲 Lançar dado', rollForPlayer);
   updateControls();
   renderPoints(p);
-  questionScreen(p);
+  $('#btnPowers').hidden = !playsQuiz(p);
+  if (playsQuiz(p)) questionScreen(p);
+  else startMoving(p);
+}
+
+// Depois da pergunta (ou sem ela): o jogador lança o dado
+function startMoving(p) {
+  renderPoints(p);
+  toast('Lança o dado. Podes rodar para olhar em volta.', 2200);
+  nearWarned = false;
+  setTimeout(() => checkMinotaurNearby(p), 900);
 }
 
 // ---------- Perguntas de História ----------
@@ -427,10 +445,7 @@ function questionScreen(p) {
   const resumeTurn = () => {
     hideScreen();
     if (phase === 'question') phase = 'preroll';
-    renderPoints(p);
-    toast('Lança o dado. Podes rodar para olhar em volta.', 2200);
-    nearWarned = false;
-    setTimeout(() => checkMinotaurNearby(p), 900);
+    startMoving(p);
   };
   phase = 'question';
   show(`
@@ -490,7 +505,7 @@ function renderPoints(p) {
 
 function powersScreen() {
   const p = game?.current;
-  if (!p || busy || !['preroll', 'move'].includes(phase)) return;
+  if (!p || busy || !playsQuiz(p) || !['preroll', 'move'].includes(phase)) return;
   const prev = phase;
   phase = 'paused';
   show(`
@@ -774,7 +789,7 @@ function menuOverlay() {
   $('#resume').onclick = resume;
   $('#rules').onclick = () => { rulesScreen(() => { phase = prev; hideScreen(); }); };
   $('#sound').onclick = (e) => {
-    config.sound = !config.sound; sfx.setMuted(!config.sound); saveConfig();
+    config.sound = !config.sound; applyMute(); saveConfig();
     e.target.textContent = `Som: ${config.sound ? 'ligado' : 'desligado'}`;
   };
   $('#quit').onclick = () => { sfx.heartbeat(false); game = null; titleScreen(); };
