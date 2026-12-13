@@ -95,6 +95,7 @@ function titleScreen() {
         <button class="btn" id="go">Escolher heróis</button>
         <button class="btn ghost" id="rules">Regras</button>
       </div>
+      <p class="credits">Feito por Guilherme e <a href="https://pedrovicente.pt" target="_blank" rel="noopener">Pedro Vicente</a></p>
     </div>`, 'title');
   screen.querySelectorAll('.count-picker button').forEach((b) => b.onclick = () => {
     config.count = +b.dataset.n;

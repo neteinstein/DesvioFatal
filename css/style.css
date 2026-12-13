@@ -46,6 +46,8 @@ h3 { font-size: 18px; color: var(--gold); }
 .subtitle { font-style: italic; font-size: 19px; opacity: .85; margin: 4px 0 18px; }
 p { font-size: 18px; line-height: 1.4; }
 .muted { opacity: .7; }
+.credits { margin-top: 22px; font-size: 14px; opacity: .65; }
+.credits a { color: var(--gold); text-decoration: none; border-bottom: 1px solid currentColor; }
 
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
