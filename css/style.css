@@ -257,6 +257,7 @@ p { font-size: 18px; line-height: 1.4; }
   background: rgba(10,12,28,.7); border: 1px solid rgba(239,230,210,.3); backdrop-filter: blur(4px);
 }
 .powers-btn.ready { color: #1b1206; background: linear-gradient(180deg, var(--gold-2), var(--gold)); border-color: #fff; box-shadow: 0 0 16px rgba(212,175,55,.7); animation: pulse 1.6s ease-in-out infinite; }
+.powers-btn[hidden] { display: none; }
 @keyframes pulse { 50% { box-shadow: 0 0 4px rgba(212,175,55,.3); } }
 .powers { display: grid; gap: 10px; margin: 14px 0; text-align: left; }
 .power { display: flex; align-items: center; gap: 14px; text-align: left; padding: 14px; border-radius: 14px; color: var(--marble);
