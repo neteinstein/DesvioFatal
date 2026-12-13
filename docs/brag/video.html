@@ -1,0 +1,279 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Desvio Fatal launch video</title>
+<!-- Rendered frame by frame by render.mjs: window.render(t) draws the frame at t seconds. ?lang=pt for Portuguese.
+     The pictures are the game's own frames, captured by capture.sh into work/shots/. The type, colours and the
+     meander are the game's own (css/style.css). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap">
+<style>
+  :root {
+    --gold: #d4af37; --gold-2: #f3d77a; --ink: #0a0c1c; --night: #12152b; --terra: #a4532c; --marble: #efe6d2; --blood: #b3201b;
+    --meander: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14' viewBox='0 0 28 14'%3E%3Cpath d='M0 13V1h12v9H4V5h4v2' stroke='%23d4af37' stroke-width='2' fill='none'/%3E%3Cpath d='M14 13h14' stroke='%23d4af37' stroke-width='2'/%3E%3C/svg%3E");
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { background: #000; }
+  #stage { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--ink); color: var(--marble); font-family: 'EB Garamond', Georgia, serif; }
+  .abs { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+  .full { width: 1920px; height: 1080px; object-fit: cover; }
+  .cinzel { font-family: 'Cinzel', serif; letter-spacing: 0.06em; }
+  .h1 { font-family: 'Cinzel', serif; font-weight: 900; letter-spacing: 0.06em; color: var(--gold-2); line-height: 1.05;
+        text-shadow: 0 0 60px rgba(212,175,55,.55), 0 7px 0 #5a3d0b; white-space: nowrap; }
+  .meander { height: 28px; background: var(--meander) repeat-x; background-size: 56px 28px; opacity: .85; }
+  .center { width: 1920px; text-align: center; }
+  .italic { font-style: italic; }
+  .col { left: 150px; width: 930px; }
+  .chip { display: inline-block; padding: 12px 28px 10px; border-radius: 12px; font-family: 'Cinzel', serif; font-weight: 700; font-size: 30px;
+          letter-spacing: .12em; color: #1b1206; background: linear-gradient(180deg, var(--gold-2), var(--gold) 60%, #a8841f);
+          border: 2px solid #f8e7a8; box-shadow: 0 5px 0 #6b4f10; }
+  .head { font-family: 'Cinzel', serif; font-weight: 900; font-size: 84px; line-height: 1.08; letter-spacing: .03em; color: var(--gold-2);
+          text-shadow: 0 0 40px rgba(212,175,55,.35), 0 5px 0 #5a3d0b; margin-top: 34px; text-wrap: balance; }
+  .sub { font-size: 44px; line-height: 1.3; color: var(--marble); opacity: .9; margin-top: 30px; text-wrap: pretty; }
+  .phone { width: 444px; height: 933px; border-radius: 64px; background: #07080f; padding: 12px;
+           box-shadow: 0 0 0 2px rgba(212,175,55,.55), 0 60px 120px -30px rgba(0,0,0,.9), 0 0 80px rgba(212,175,55,.18); }
+  .screen { position: relative; width: 420px; height: 909px; border-radius: 52px; overflow: hidden; background: var(--ink); }
+  .screen img { position: absolute; left: 0; top: 0; width: 420px; height: 909px; }
+  .tap { width: 66px; height: 66px; margin: -33px 0 0 -33px; border-radius: 50%; background: rgba(243,215,122,.28); border: 4px solid rgba(255,250,235,.95);
+         box-shadow: 0 0 24px rgba(243,215,122,.8); }
+  .pill { display: inline-block; padding: 20px 48px 16px; border-radius: 16px; font-family: 'Cinzel', serif; font-weight: 700; font-size: 50px; letter-spacing: .04em;
+          color: #1b1206; background: linear-gradient(180deg, var(--gold-2), var(--gold) 60%, #a8841f); border: 3px solid #f8e7a8; box-shadow: 0 7px 0 #6b4f10, 0 20px 50px rgba(0,0,0,.5); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <!-- Full-bleed 3D: the hook and the title crane shot -->
+  <img class="abs full" id="full">
+  <!-- Backdrop for the phone scenes and the outro: the labyrinth, blurred and dark, with the game's menu glow -->
+  <div class="abs" id="backdrop" style="width:1920px;height:1080px;">
+    <img class="abs full" id="backImg" style="filter: blur(22px) brightness(.32) saturate(1.1); transform: scale(1.08);">
+    <div class="abs" style="width:1920px;height:1080px;background:
+      radial-gradient(ellipse at 50% 0%, rgba(212,175,55,.16), transparent 60%),
+      radial-gradient(ellipse at 50% 115%, rgba(164,83,44,.30), transparent 60%);"></div>
+  </div>
+
+  <!-- 1. Hook -->
+  <div class="abs center cinzel" id="hook" style="top: 860px; font-size: 76px; font-weight: 700; color: var(--marble); text-shadow: 0 4px 30px #000, 0 0 12px #000;"></div>
+
+  <!-- 2. Title -->
+  <div class="abs center" id="title" style="top: 120px;">
+    <div class="meander" id="m1" style="width: 1100px; margin: 0 auto;"></div>
+    <div class="h1" id="tName" style="font-size: 172px; margin: 22px 0 8px;">Desvio Fatal</div>
+    <div class="meander" id="m2" style="width: 1100px; margin: 0 auto;"></div>
+    <div class="italic" id="tSub" style="font-size: 60px; margin-top: 26px; color: var(--marble); text-shadow: 0 3px 20px #000;"></div>
+    <div id="tLine" style="font-size: 46px; margin-top: 14px; color: var(--gold-2); text-shadow: 0 3px 20px #000;"></div>
+  </div>
+
+  <!-- 3–5. Copy beside the phone -->
+  <div class="abs col" id="c0"><div class="chip"></div><div class="head"></div><div class="sub"></div></div>
+  <div class="abs col" id="c1"><div class="chip"></div><div class="head"></div><div class="sub"></div></div>
+  <div class="abs col" id="c2"><div class="chip"></div><div class="head"></div><div class="sub"></div></div>
+
+  <div class="abs phone" id="phone"><div class="screen"><img id="pimg"><div class="abs" id="pflash" style="width:420px;height:909px;opacity:0;
+    background: radial-gradient(circle, rgba(255,230,150,.95), rgba(212,175,55,.5));"></div><div class="abs tap" id="tap"></div></div></div>
+
+  <!-- 6. Outro -->
+  <img class="abs" id="icon" src="../../icons/icon.svg" style="width: 230px; height: 230px; left: 845px; top: 150px; border-radius: 50px; box-shadow: 0 0 80px rgba(212,175,55,.35);">
+  <div class="abs center h1" id="oName" style="top: 420px; font-size: 140px;">Desvio Fatal</div>
+  <div class="abs center" id="oUrl" style="top: 640px;"><span class="pill">desviofatal.pedrovicente.pt</span></div>
+  <div class="abs center" id="oLine" style="top: 810px; font-size: 44px; color: var(--marble);"></div>
+
+  <div class="abs" id="red" style="width:1920px;height:1080px;opacity:0;background: radial-gradient(circle, rgba(179,32,27,.55), rgba(90,0,0,.97));"></div>
+  <div class="abs" id="black" style="width:1920px;height:1080px;opacity:0;background:#000;"></div>
+</div>
+
+<script>
+const PT = new URLSearchParams(location.search).get('lang') === 'pt';
+const COPY = PT ? {
+  hook: 'Um desvio…', sub: 'O Labirinto do Minotauro', line: 'Um jogo de tabuleiro em 3D, de 2 a 7 heróis.',
+  c: [
+    ['2 A 7 HERÓIS', 'Escolhe o teu herói.', 'Sete heróis da mitologia grega e um só telemóvel, passado de mão em mão.'],
+    ['PERGUNTAS E PODERES', 'Acerta e ganha poderes.', 'História, Ciências e Filosofia do programa português, do 1.º ao 12.º ano.'],
+    ['A CORRIDA', 'Lança o dado, avança, foge do Minotauro.', 'Na primeira pessoa, uma casa de cada vez. Ganha quem chegar primeiro ao altar dourado.'],
+  ],
+  out: 'No browser do telemóvel, tablet ou computador.',
+} : {
+  hook: 'One wrong turn…', sub: 'The Minotaur’s Labyrinth', line: 'A 3D board game for 2 to 7 heroes.',
+  c: [
+    ['2 TO 7 HEROES', 'Pick your hero.', 'Seven heroes of Greek myth, one phone passed from hand to hand.'],
+    ['QUESTIONS & POWERS', 'Answer right, earn powers.', 'History, Science and Philosophy from the Portuguese curriculum, 1st to 12th grade.'],
+    ['THE RACE', 'Roll, walk, run from the Minotaur.', 'In first person, one square at a time. First to the golden altar wins.'],
+  ],
+  out: 'In the browser, on a phone, tablet or computer. In Portuguese.',
+};
+const $ = (id) => document.getElementById(id);
+$('hook').textContent = COPY.hook; $('tSub').textContent = COPY.sub; $('tLine').textContent = COPY.line; $('oLine').textContent = COPY.out;
+COPY.c.forEach(([chip, head, sub], k) => {
+  const [a, b, c] = $('c' + k).children;
+  a.textContent = chip; b.textContent = head; c.textContent = sub;
+});
+
+// ---- time helpers ----
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const outCubic = (u) => 1 - Math.pow(1 - u, 3);
+const inOut = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+const outBack = (u) => { const c = 1.7; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
+const pad = (n, w = 3) => String(n).padStart(w, '0');
+const shot = (name) => `work/shots/${name}.png`;
+const frame = (take, i) => shot(`${take}-${pad(i)}`);
+function fadeUp(el, t, t0, out = Infinity, dy = 30) {
+  const u = outCubic(seg(t, t0, t0 + 0.4)) * (out === Infinity ? 1 : 1 - seg(t, out - 0.2, out));
+  el.style.opacity = u;
+  el.style.transform = `translateY(${(1 - outCubic(seg(t, t0, t0 + 0.4))) * dy}px)`;
+}
+
+// ---- the timeline ----
+// Scenes: hook 0–3, title 3–7, heroes 7–10.5, questions 10.5–15.5, race 15.5–21, outro 21–25. 120 BPM: every cut,
+// tap and step lands on the 0.25 s grid. meta.json (written by capture.sh) has the tap targets in the game's own
+// 412×892 coordinates and how the walks were recorded (a step is 12 frames, a turn 8).
+const SCENES = [[7.0, 10.5], [10.5, 15.5], [15.5, 21.0]];
+let META, TIMELINE, TAPS, CUES = [];
+
+function buildTimeline() {
+  const T = [];      // [t, src] for the phone, in order; each holds until the next
+  const taps = [];   // [t, key]
+  const at = (t, src) => T.push([t, src]);
+  // Heroes: typing a name, picking Ariadne, the third hero picking Athena, the order being drawn.
+  at(7.0, shot('p-hero1-0'));
+  for (let k = 0; k < 6; k++) { at(7.25 + k * 0.125, shot(`p-hero1-${k + 1}`)); CUES.push([7.25 + k * 0.125, 'type']); }
+  taps.push([8.25, 'ariadne']); at(8.25, shot('p-hero1-ariadne'));
+  taps.push([8.625, 'next']); at(8.625, shot('p-hero3-0'));
+  taps.push([9.0, 'atena']); at(9.0, shot('p-hero3-atena'));
+  taps.push([9.25, 'next3']);
+  for (let i = 0; i < 45; i++) at(9.25 + i / 30, frame('p-order', i));
+  // Questions: the right answer, the powers, Poseidon's earthquake.
+  at(10.5, shot('p-question'));
+  taps.push([11.5, 'answer']); at(11.5, shot('p-answered'));
+  taps.push([12.0, 'cont']); at(12.0, shot('p-hud'));
+  taps.push([12.5, 'powers']); at(12.5, shot('p-powers'));
+  taps.push([13.25, 'walls']);
+  for (let i = 0; i < 60; i++) at(13.25 + i / 30, frame('p-quake', i));
+  // The race: roll, walk on the grid (a step in a 0.5 s slot, a turn in 0.25 s), then the last squares to the altar.
+  taps.push([15.5, 'action']);
+  for (let i = 0; i < 45; i++) at(15.5 + i / 30, frame('p-roll', i));
+  const TAPKEY = { step: 'fwd', right: 'right', left: 'left', back: 'back' };
+  const walk = (take, segs, t, until) => {
+    for (const [f0, kind] of segs) {
+      const dur = kind === 'step' ? 0.5 : 0.25, n = kind === 'step' ? 12 : 8;
+      if (t + dur > until + 1e-6) break;
+      taps.push([t, TAPKEY[kind]]); CUES.push([t, kind === 'step' ? 'step' : 'turn']);
+      for (let i = 0; i < n; i++) at(t + (i / n) * (kind === 'step' ? 0.4 : 0.25), frame(take, f0 + i));
+      t += dur;
+    }
+    return t;
+  };
+  walk('p-walk', META.walk, 17.0, 18.25);
+  const win = walk('p-final', META.final, 18.25, 20.5);
+  // The gold flash on the beat after the last step, then the game's victory screen.
+  const vic = META.finalEnd + 28;
+  for (let i = 0; i < 42; i++) at(win + i / 30, frame('p-final', vic + i));
+  CUES.push([win, 'win']);
+  T.sort((a, b) => a[0] - b[0]);
+  TIMELINE = T; TAPS = taps; META.win = win;
+  for (const [t] of taps) CUES.push([t, 'tap']);
+  CUES.sort((a, b) => a[0] - b[0]);
+}
+
+// ---- images: one <img> per layer, swapped and decoded per frame ----
+async function setSrc(img, src) {
+  if (img.dataset.src === src) return;
+  img.dataset.src = src;
+  img.src = src;
+  await img.decode().catch(() => console.error('missing ' + src));
+}
+
+window.render = async (t) => {
+  const waits = [];
+  // 1–2. Full-bleed 3D. The hook plays its take as recorded; the title plays the crane shot.
+  const full = $('full');
+  if (t < 3.0) waits.push(setSrc(full, frame('w-hook', clamp(Math.round(t * 30), 0, 75))));
+  else waits.push(setSrc(full, frame('w-title', clamp(Math.round((t - 3.0) * 30) + 15, 0, 127))));
+  const zoom = t < 3 ? 1 + 0.05 * t / 3 : 1;
+  full.style.transform = `scale(${zoom})`;
+  full.style.filter = t < 3 ? 'none' : 'brightness(1.12) contrast(1.05)';
+  full.style.opacity = t < 7 ? 1 - seg(t, 6.6, 7.0) : 0;
+  // The red flash when the hero steps into the Minotaur (2.5), then black, then the title rising out of it.
+  $('red').style.opacity = seg(t, 2.3, 2.5) * (1 - seg(t, 2.6, 3.0));
+  $('black').style.opacity = t < 3 ? seg(t, 2.5, 2.95) : 1 - seg(t, 3.0, 3.35);
+  fadeUp($('hook'), t, 0.25, 2.5, 20);
+
+  // Title: lands on the drop at 3.0
+  const tu = outCubic(seg(t, 3.0, 3.7));
+  const tOut = 1 - seg(t, 6.55, 6.9);
+  $('tName').style.opacity = tu * tOut;
+  $('tName').style.transform = `scale(${1.12 - 0.12 * tu})`;
+  $('tName').style.filter = `blur(${(1 - tu) * 14}px)`;
+  for (const id of ['m1', 'm2']) {
+    const mu = inOut(seg(t, 3.1, 3.8));
+    $(id).style.clipPath = `inset(0 ${(1 - mu) * 50}% 0 ${(1 - mu) * 50}%)`;
+    $(id).style.opacity = 0.85 * tOut * (t >= 3 ? 1 : 0);
+  }
+  fadeUp($('tSub'), t, 3.75, 6.9, 16);
+  fadeUp($('tLine'), t, 4.25, 6.9, 16);
+
+  // Backdrop for everything after the title
+  waits.push(setSrc($('backImg'), frame('w-title', 127)));
+  $('backdrop').style.opacity = seg(t, 6.7, 7.1);
+
+  // 3–5. Copy, one block per scene
+  SCENES.forEach(([a, b], k) => {
+    const [chip, head, sub] = $('c' + k).children;
+    const out = k === 2 ? 20.9 : b;
+    fadeUp(chip, t, a, out); fadeUp(head, t, a + 0.12, out); fadeUp(sub, t, a + 0.25, out);
+    const box = $('c' + k);
+    box.style.top = `${540 - box.offsetHeight / 2}px`;
+    box.style.display = t >= a - 0.01 && t < out + 0.01 ? 'block' : 'none';
+  });
+
+  // The phone: rises at 7.0, shakes with the earthquake, sinks away for the outro at 21.0
+  const phone = $('phone');
+  const inU = outCubic(seg(t, 7.0, 7.55)), outU = inOut(seg(t, 20.75, 21.1));
+  let sx = 0, sy = 0;
+  if (t > 13.3 && t < 14.7) { const k = (1 - seg(t, 13.3, 14.7)) * 7, n = Math.floor(t * 30); sx = Math.sin(n * 12.9898) * k; sy = Math.cos(n * 78.233) * k; }
+  phone.style.display = t >= 6.95 && t < 21.15 ? 'block' : 'none';
+  phone.style.transform = `translate(${1200 + sx}px, ${73 + (1 - inU) * 1080 + outU * 60 + sy}px) scale(${1 - outU * 0.06})`;
+  phone.style.opacity = 1 - outU;
+  if (t >= 6.95 && t < 21.15) {
+    let src = TIMELINE[0][1];
+    for (const [ts, s] of TIMELINE) { if (ts <= t + 1e-6) src = s; else break; }
+    waits.push(setSrc($('pimg'), src));
+  }
+  $('pflash').style.opacity = t >= META.win ? 1 - seg(t, META.win + 0.05, META.win + 0.55) : 0;
+  // Tap: grows in just before the moment, fades just after
+  const tap = $('tap');
+  tap.style.opacity = 0;
+  for (const [ts, key] of TAPS) {
+    if (t < ts - 0.15 || t > ts + 0.3) continue;
+    const [x, y] = META.taps[key];
+    const u = t < ts ? seg(t, ts - 0.15, ts) : 1 - seg(t, ts + 0.05, ts + 0.3);
+    tap.style.left = `${x * 420 / 412}px`; tap.style.top = `${y * 420 / 412}px`;
+    tap.style.opacity = u;
+    tap.style.transform = `scale(${t < ts ? 0.7 + 0.3 * u : 1 + 0.25 * seg(t, ts, ts + 0.3)})`;
+  }
+
+  // 6. Outro
+  const iu = seg(t, 21.0, 21.5);
+  $('icon').style.opacity = clamp(iu * 3);
+  $('icon').style.transform = `scale(${t < 21 ? 0.6 : 0.6 + 0.4 * outBack(iu)})`;
+  fadeUp($('oName'), t, 21.25);
+  fadeUp($('oUrl'), t, 21.75);
+  fadeUp($('oLine'), t, 22.25);
+
+  await Promise.all(waits);
+};
+
+window.ready = (async () => {
+  META = await (await fetch('work/shots/meta.json')).json();
+  buildTimeline();
+  window.CUES = CUES;
+  await document.fonts.load('900 100px Cinzel');
+  await document.fonts.load('700 100px Cinzel');
+  await document.fonts.load('400 40px "EB Garamond"');
+  await document.fonts.load('italic 400 40px "EB Garamond"');
+  await document.fonts.ready;
+  await window.render(0);
+})();
+</script>
+</body>
+</html>
