@@ -128,8 +128,8 @@ function rulesScreen(back) {
         <li>O Minotauro vai sempre na direção do herói mais próximo, mas nunca se afasta mais de ${LEASH} casas do centro.</li>
         <li>Na tua vez lanças o dado e avanças até esse número de casas, <b>uma de cada vez</b>, em primeira pessoa. Não podes atravessar paredes. Rodar para olhar em volta e para trás é grátis. Podes terminar a vez mais cedo.</li>
         <li>Quem <b>tocar no Minotauro</b> — entrando na casa dele ou sendo apanhado — perde. Se todos forem apanhados, ganha o Minotauro.</li>
-        <li>No início de cada vez, o herói pode responder a uma <b>pergunta</b> de História ou Ciências (e Filosofia a partir do 10.º ano), do seu ano de escolaridade (1.º ao 12.º, calculado pela idade), ou passar. Se acertar, ganha <b>1 ponto</b>. Quem tem <b>${NO_QUESTIONS_AGE} anos ou menos</b> não tem perguntas: joga só com o labirinto.</li>
-        <li><b>Poderes</b> (os pontos são gastos ao usar): ⭐3 <i>Visão de Dédalo</i> — ver o mapa (e o Minotauro) durante 3 segundos; ⭐4 <i>Dados de Hermes</i> — lançar um segundo dado e somar os passos; ⭐4 <i>Engano de Hermes</i> — o Minotauro muda de sítio, sem se saber para onde; ⭐5 <i>Ira de Poseidon</i> — as paredes do labirinto mudam para todos.</li>
+        <li>No início de cada vez, o herói pode responder a uma <b>pergunta</b> (até 3 seguidas, enquanto acertar; ficam mais difíceis quanto mais acertar) de História ou Ciências (e Filosofia a partir do 10.º ano), do seu ano de escolaridade (1.º ao 12.º, calculado pela idade), ou passar. Se acertar, ganha <b>1 ponto</b>. Quem tem <b>${NO_QUESTIONS_AGE} anos ou menos</b> não tem perguntas: joga só com o labirinto.</li>
+        <li><b>Poderes</b> (os pontos são gastos ao usar): ⭐2 <i>Visão de Dédalo</i> — ver o mapa (e o Minotauro) durante 3 segundos; ⭐3 <i>Dados de Hermes</i> — lançar um segundo dado e somar os passos; ⭐4 <i>Fúria de Héracles</i> — rebentar a parede à frente (se houver caminho do outro lado); ⭐4 <i>Engano de Hermes</i> — o Minotauro muda de sítio, sem se saber para onde; ⭐5 <i>Ira de Poseidon</i> — as paredes do labirinto mudam para todos.</li>
         <li>Cada herói deixa no chão o seu <b>fio de Ariadne</b> colorido. O feixe dourado no céu marca o centro.</li>
         <li><b>Controlos:</b> setas no ecrã, ou no teclado: ← → rodar, ↑ avançar, ↓ olhar para trás, Espaço para terminar a vez, P para os poderes.</li>
       </ul>
@@ -355,16 +355,20 @@ async function startRound() {
   lastMinoRoll = roll;
   await animateDie($('#die'), dice);
   $('#res').textContent = `${dice[0]} + ${dice[1]} = ${roll} casas`;
+  const startCell = game.minotaur.cell, startFacing = game.minotaur.facing;
+  world.layoutPieces(game.players, -1);
   const res = game.minotaurTurn(roll);
-  world.setMinotaur(game.minotaur.cell, game.minotaur.facing);
   const msg = $('#msg');
   if (res.caught.length) {
+    await minotaurChase(startCell, startFacing, res.path);
+    world.setMinotaur(game.minotaur.cell, game.minotaur.facing);
     sfx.roar();
     flash('red');
     for (const id of res.caught) world.removePiece(id);
     const names = res.caught.map((id) => `<b style="color:${game.players[id].color}">${esc(game.players[id].name)}</b>`).join(' e ');
-    msg.innerHTML = `💀 O Minotauro saiu das sombras e apanhou ${names}!`;
+    $('#msg').innerHTML = `💀 O Minotauro saiu das sombras e apanhou ${names}!`;
   } else {
+    world.setMinotaur(game.minotaur.cell, game.minotaur.facing);
     msg.textContent = MINO_LINES[Math.floor(Math.random() * MINO_LINES.length)];
   }
   // Sem botões: dá tempo para ler e segue sozinho
@@ -372,6 +376,33 @@ async function startRound() {
   if (phase !== 'minotaur' || !game) return;
   if (!game.alivePlayers().length) return minotaurWins();
   nextPlayer();
+}
+
+// Quando o Minotauro apanha alguém: vê-se o percurso do ponto de vista dele
+async function minotaurChase(startCell, startFacing, path) {
+  const html = screen.innerHTML, cls = screen.className;
+  hideScreen();
+  if (world.minotaur) world.minotaur.visible = false;
+  world.placeCamera(startCell, startFacing);
+  sfx.roar();
+  await sleep(700);
+  let facing = startFacing, cell = startCell;
+  for (const next of path) {
+    const d = [0, 1, 2, 3].find((k) => game.board.neighbor(cell, k) === next);
+    let k = (d - facing + 4) % 4;
+    if (k === 3) k = -1;
+    if (k) { await world.turnCamera(-k * Math.PI / 2); facing = d; }
+    sfx.step();
+    await world.moveCamera(next);
+    cell = next;
+  }
+  sfx.roar();
+  flash('red');
+  await sleep(900);
+  if (world.minotaur) world.minotaur.visible = true;
+  screen.className = cls;
+  screen.innerHTML = html;
+  screen.hidden = false;
 }
 
 function nextPlayer() {
@@ -400,6 +431,7 @@ function newsHTML(p) {
     const who = game.players[n.by];
     const by = `<b style="color:${who.color}">${esc(who.name)}</b>`;
     if (n.power === 'walls') return `🌊 ${by} invocou a Ira de Poseidon: <b>as paredes do labirinto mudaram!</b>`;
+    if (n.power === 'breach') return `🔨 ${by} rebentou uma parede do labirinto.`;
     if (n.power === 'move') return `🪽 ${by} usou o Engano de Hermes: o Minotauro foi levado para outro sítio.`;
     return `🦉 ${by} espreitou o mapa do labirinto.`;
   });
@@ -411,6 +443,7 @@ function beginTurn(p) {
   phase = 'preroll';
   p.steps = 0;
   p.asked = false;
+  p.streak = 0;
   p.doubled = false;
   document.documentElement.style.setProperty('--pc', p.color);
   world.layoutPieces(game.players, p.id);
@@ -443,7 +476,8 @@ function startMoving(p) {
 // ---------- Perguntas de História ----------
 function questionScreen(p) {
   p.asked = true;
-  const q = pickQuestion(p.grade, game.usedQuestions);
+  // dificuldade sobe um ano por cada 2 respostas certas (máx. +3)
+  const q = pickQuestion(Math.min(12, p.grade + Math.min(3, Math.floor(p.correct / 2))), game.usedQuestions);
   const resumeTurn = () => {
     hideScreen();
     if (phase === 'question') phase = 'preroll';
@@ -467,15 +501,18 @@ function questionScreen(p) {
       if (q.options[+x.dataset.k] === q.answer) x.classList.add('right');
     });
     if (!right) b.classList.add('wrong');
-    if (right) { p.points++; sfx.chime(); }
-    else sfx.buzz();
+    if (right) { p.points++; p.correct++; p.streak++; sfx.chime(); }
+    else { p.streak = 3; sfx.buzz(); }
+    renderPoints(p);
     $('#verdict').innerHTML = right
       ? `Certo! +1 ponto. Tens agora <b>⭐ ${p.points}</b>.`
       : `Errado. A resposta certa era <b>${esc(q.answer)}</b>.`;
     const row = screen.querySelector('.row');
-    row.innerHTML = '<button class="btn" id="cont">Continuar</button>';
+    const more = right && p.streak < 3;
+    row.innerHTML = (more ? `<button class="btn ghost" id="again">Outra pergunta (${p.streak + 1}/3)</button>` : '') + '<button class="btn" id="cont">Continuar</button>';
     $('#cont').focus();
     $('#cont').onclick = resumeTurn;
+    if (more) $('#again').onclick = () => questionScreen(p);
   });
   $('#pass').onclick = resumeTurn;
 }
@@ -500,7 +537,7 @@ function checkMinotaurNearby(p, quiet = false) {
 // ---------- Pontos e poderes ----------
 function renderPoints(p) {
   $('#pts').textContent = `⭐ ${p.points}`;
-  const can = POWERS.some((x) => p.points >= x.cost && !(x.id === 'dice' && p.doubled));
+  const can = POWERS.some((x) => p.points >= x.cost && !(x.id === 'dice' && p.doubled) && !(x.id === 'breach' && !game.canBreach(p)));
   $('#btnPowers').classList.toggle('ready', can);
   renderRoster(p);
 }
@@ -516,7 +553,7 @@ function powersScreen() {
       <h2>⭐ ${p.points} ${p.points === 1 ? 'ponto' : 'pontos'}</h2>
       <p class="muted">Ganha pontos a acertar nas perguntas. Os pontos são gastos quando usas o poder.</p>
       <div class="powers">${POWERS.map((w) => `
-        <button class="power" data-id="${w.id}" ${p.points < w.cost || (w.id === 'dice' && (p.doubled || prev !== 'move')) ? 'disabled' : ''}>
+        <button class="power" data-id="${w.id}" ${p.points < w.cost || (w.id === 'dice' && (p.doubled || prev !== 'move')) || (w.id === 'breach' && !game.canBreach(p)) ? 'disabled' : ''}>
           <span class="cost">⭐ ${w.cost}</span>
           <span><b>${w.name}</b><small>${w.desc}</small></span>
         </button>`).join('')}</div>
@@ -533,6 +570,12 @@ function powersScreen() {
     sfx.magic();
     if (power.id === 'map') await showMap(p);
     if (power.id === 'dice') await extraDie(p);
+    if (power.id === 'breach') {
+      sfx.quake();
+      world.buildWalls(game.board);
+      await world.shake(700);
+      toast('A parede desfez-se em pedaços! O caminho está livre.', 2200);
+    }
     if (power.id === 'move') {
       world.setMinotaur(game.minotaur.cell, game.minotaur.facing);
       sfx.roar();

@@ -16,13 +16,14 @@ Jogo de tabuleiro virtual, em 3D e na primeira pessoa, passado na Grécia Antiga
 ### Perguntas e poderes
 
 - Na escolha do herói, cada jogador indica a sua **idade**. As perguntas são do ano de escolaridade correspondente (6 anos → 1.º ano … 17 anos ou mais → 12.º ano), com base no programa português: **História** (Estudo do Meio, HGP, História, História A), **Ciências** (Estudo do Meio, Ciências Naturais, Físico-Química, Biologia e Geologia) e, do 10.º ano em diante, **Filosofia**. A disciplina de cada pergunta é sorteada.
-- No início de cada vez, o herói pode **responder a uma pergunta ou passar**. Se acertar, ganha **1 ponto**.
+- No início de cada vez, o herói pode **responder a uma pergunta ou passar**. Cada resposta certa vale **1 ponto** e permite responder a outra, até **3 seguidas** por vez (um erro termina a série). A dificuldade sobe um ano de escolaridade por cada 2 respostas certas do jogador (até +3).
 - Os pontos compram poderes, e são descontados logo que o poder é usado:
 
 | Pontos | Poder | Efeito |
 |---|---|---|
-| ⭐ 3 | Visão de Dédalo | Vê o mapa do labirinto durante 3 segundos (com o Minotauro) |
-| ⭐ 4 | Dados de Hermes | Lança um segundo dado e soma os passos |
+| ⭐ 2 | Visão de Dédalo | Vê o mapa do labirinto durante 3 segundos (com o Minotauro) |
+| ⭐ 3 | Dados de Hermes | Lança um segundo dado e soma os passos |
+| ⭐ 4 | Fúria de Héracles | Rebenta a parede à tua frente (só se houver caminho do outro lado) |
 | ⭐ 4 | Engano de Hermes | O Minotauro é levado para outro sítio da sua zona, sem se saber para onde |
 | ⭐ 5 | Ira de Poseidon | Um terramoto muda as paredes do labirinto para todos os jogadores |
 
