@@ -239,6 +239,25 @@ export class World {
     t.mesh.instanceMatrix.needsUpdate = true;
   }
 
+  // Etiqueta com o nome por cima da peça (só aparece quando está perto)
+  setPieceName(pid, name, color) {
+    const piece = this.pieces.get(pid);
+    if (!piece) return;
+    const cv = document.createElement('canvas');
+    cv.width = 256; cv.height = 64;
+    const g = cv.getContext('2d');
+    g.font = '700 34px Cinzel, serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 7; g.strokeStyle = 'rgba(0,0,0,.85)'; g.strokeText(name, 128, 34);
+    g.fillStyle = color; g.fillText(name, 128, 34);
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
+    spr.scale.set(1.1, 0.275, 1);
+    spr.position.y = 0.95;
+    spr.visible = false;
+    piece.add(spr);
+    piece.userData.label = spr;
+  }
+
   removePiece(pid) {
     const p = this.pieces.get(pid);
     if (p) { this.boardGroup.remove(p); this.pieces.delete(pid); }
@@ -335,6 +354,10 @@ export class World {
     if (this.minotaur) {
       this.minotaur.userData.head.rotation.y = Math.sin(time * 0.9) * 0.35;
       this.minotaur.position.y = Math.abs(Math.sin(time * 1.6)) * 0.03;
+    }
+    for (const p of this.pieces.values()) {
+      const l = p.userData.label;
+      if (l) l.visible = p.visible && !this.demo && Math.hypot(p.position.x - this.camPos.x, p.position.z - this.camPos.z) < CELL * 2.6;
     }
     for (const p of this.pieces.values()) if (p.userData.top) p.userData.top.rotation.y = Math.sin(time * 0.8 + p.id) * 0.15;
     if (this.running) this.renderer.render(this.scene, this.camera);

@@ -7,7 +7,8 @@ export const LEASH = 6;
 
 // Poderes comprados com pontos ganhos nas perguntas
 export const POWERS = [
-  { id: 'map', cost: 3, name: 'Visão de Dédalo', desc: 'Vês o mapa do labirinto durante 1 segundo.' },
+  { id: 'map', cost: 3, name: 'Visão de Dédalo', desc: 'Vês o mapa do labirinto, com o Minotauro, durante 3 segundos.' },
+  { id: 'dice', cost: 4, name: 'Dados de Hermes', desc: 'Lanças um segundo dado e somas os passos desta vez.' },
   { id: 'move', cost: 4, name: 'Engano de Hermes', desc: 'O Minotauro é levado para outro sítio — sem saberes para onde.' },
   { id: 'walls', cost: 5, name: 'Ira de Poseidon', desc: 'Um terramoto muda as paredes do labirinto para todos os jogadores.' },
 ];
@@ -30,6 +31,7 @@ export class Game {
       facing: this.bestInitialFacing(board.starts[k]),
       alive: true,
       steps: 0,
+      doubled: false,
     }));
     // ordem aleatória (Fisher–Yates)
     this.order = this.players.map((p) => p.id);
@@ -148,9 +150,10 @@ export class Game {
     const power = POWERS.find((x) => x.id === powerId);
     if (!power || p.points < power.cost) return null;
     p.points -= power.cost;
+    if (powerId === 'dice') p.doubled = true;
     if (powerId === 'move') this.relocateMinotaur();
     if (powerId === 'walls') this.reshuffleWalls();
-    for (const o of this.players) if (o !== p && o.alive) o.news.push({ by: p.id, power: powerId });
+    if (powerId !== 'dice') for (const o of this.players) if (o !== p && o.alive) o.news.push({ by: p.id, power: powerId });
     return power;
   }
 

@@ -124,14 +124,14 @@ function rulesScreen(back) {
         <li><b>Objetivo:</b> ser o primeiro herói a chegar ao centro do labirinto, onde brilha o altar dourado.</li>
         <li>O tabuleiro é uma figura com tantos vértices quantos os jogadores (2 a 7). Cada herói começa num vértice, sempre a pelo menos <b>36 casas</b> do centro.</li>
         <li>A ordem de jogo é sorteada no início.</li>
-        <li>Cada ronda começa com o <b>Minotauro</b>: lança o <b>dado negro</b> e move-se na escuridão. Vês o resultado, mas não vês por onde anda.</li>
+        <li>Cada ronda começa com o <b>Minotauro</b>: lança <b>dois dados negros</b> e move-se na escuridão. Vês o resultado, mas não vês por onde anda.</li>
         <li>O Minotauro vai sempre na direção do herói mais próximo, mas nunca se afasta mais de ${LEASH} casas do centro.</li>
         <li>Na tua vez lanças o dado e avanças até esse número de casas, <b>uma de cada vez</b>, em primeira pessoa. Não podes atravessar paredes. Rodar para olhar em volta e para trás é grátis. Podes terminar a vez mais cedo.</li>
         <li>Quem <b>tocar no Minotauro</b> — entrando na casa dele ou sendo apanhado — perde. Se todos forem apanhados, ganha o Minotauro.</li>
         <li>No início de cada vez, o herói pode responder a uma <b>pergunta</b> de História ou Ciências (e Filosofia a partir do 10.º ano), do seu ano de escolaridade (1.º ao 12.º, calculado pela idade), ou passar. Se acertar, ganha <b>1 ponto</b>. Quem tem <b>${NO_QUESTIONS_AGE} anos ou menos</b> não tem perguntas: joga só com o labirinto.</li>
-        <li><b>Poderes</b> (os pontos são gastos ao usar): ⭐3 <i>Visão de Dédalo</i> — ver o mapa durante 1 segundo; ⭐4 <i>Engano de Hermes</i> — o Minotauro muda de sítio, sem se saber para onde; ⭐5 <i>Ira de Poseidon</i> — as paredes do labirinto mudam para todos.</li>
+        <li><b>Poderes</b> (os pontos são gastos ao usar): ⭐3 <i>Visão de Dédalo</i> — ver o mapa (e o Minotauro) durante 3 segundos; ⭐4 <i>Dados de Hermes</i> — lançar um segundo dado e somar os passos; ⭐4 <i>Engano de Hermes</i> — o Minotauro muda de sítio, sem se saber para onde; ⭐5 <i>Ira de Poseidon</i> — as paredes do labirinto mudam para todos.</li>
         <li>Cada herói deixa no chão o seu <b>fio de Ariadne</b> colorido. O feixe dourado no céu marca o centro.</li>
-        <li><b>Controlos:</b> setas no ecrã, ou no teclado: ← → rodar, ↑ avançar, ↓ olhar para trás, Espaço para lançar o dado / terminar a vez, P para os poderes.</li>
+        <li><b>Controlos:</b> setas no ecrã, ou no teclado: ← → rodar, ↑ avançar, ↓ olhar para trás, Espaço para terminar a vez, P para os poderes.</li>
       </ul>
       <div style="text-align:center"><button class="btn" id="back">Voltar</button></div>
     </div>`, back === null ? 'dim' : '');
@@ -242,7 +242,7 @@ function orderScreen() {
         const p = game.players[id], c = charById(p.charId);
         return `<li style="--c:${p.color}; animation-delay:${k * 0.35}s"><span class="n">${k + 1}</span><span class="ico">${ICONS[c.id]}</span><span><b>${esc(p.name)}</b><br><small>${c.name} · ${c.piece} · ${p.grade}.º ano</small></span></li>`;
       }).join('')}</ol>
-      <p class="muted">Cada ronda começa com o dado negro do Minotauro.</p>
+      <p class="muted">Cada ronda começa com os dois dados negros do Minotauro.</p>
       <div class="row"><button class="btn ghost" id="reroll">Sortear de novo</button><button class="btn" id="start">Entrar no Labirinto</button></div>
     </div>`);
   $('#reroll').onclick = orderScreen;
@@ -256,7 +256,7 @@ function startGame() {
   world.pieces.clear();
   world.minotaur = null;
   world.buildBoard(game.board);
-  for (const p of game.players) world.addPlayerPiece(p.id, p.charId, p.color);
+  for (const p of game.players) { world.addPlayerPiece(p.id, p.charId, p.color); world.setPieceName(p.id, p.name, p.color); }
   world.setMinotaur(game.minotaur.cell, game.minotaur.facing);
   lastMinoRoll = null;
   introScreen();
@@ -310,15 +310,17 @@ function dieHTML(black = false) {
 
 const DIE_ORIENT = { 1: [0, 0], 2: [-90, 0], 3: [0, -90], 4: [0, 90], 5: [90, 0], 6: [0, 180] };
 async function animateDie(el, value) {
-  const die = el.querySelector('.die');
-  const [bx, by] = DIE_ORIENT[value];
-  const spinX = 360 * (2 + Math.floor(Math.random() * 2));
-  const spinY = 360 * (2 + Math.floor(Math.random() * 2));
-  die.style.transition = 'none';
-  die.style.transform = `rotateX(${Math.random() * 90}deg) rotateY(${Math.random() * 90}deg)`;
-  void die.offsetWidth;
-  die.style.transition = '';
-  die.style.transform = `rotateX(${bx + spinX}deg) rotateY(${by + spinY}deg)`;
+  const values = [].concat(value);
+  el.querySelectorAll('.die').forEach((die, k) => {
+    const [bx, by] = DIE_ORIENT[values[k]];
+    const spinX = 360 * (2 + Math.floor(Math.random() * 2));
+    const spinY = 360 * (2 + Math.floor(Math.random() * 2));
+    die.style.transition = 'none';
+    die.style.transform = `rotateX(${Math.random() * 90}deg) rotateY(${Math.random() * 90}deg)`;
+    void die.offsetWidth;
+    die.style.transition = '';
+    die.style.transform = `rotateX(${bx + spinX}deg) rotateY(${by + spinY}deg)`;
+  });
   sfx.dice();
   await sleep(1350);
 }
@@ -340,19 +342,19 @@ async function startRound() {
       <div class="progress">RONDA ${game.round}</div>
       <div class="big-ico" style="width:90px;height:90px;margin:8px auto">${MINOTAUR_ICON}</div>
       <h2>O Minotauro desperta</h2>
-      <p class="muted">O dado negro rola na escuridão…</p>
-      <div id="die">${dieHTML(true)}</div>
+      <p class="muted">Os dois dados negros rolam na escuridão…</p>
+      <div id="die" class="dice-pair">${dieHTML(true)}${dieHTML(true)}</div>
       <div class="die-result" id="res">&nbsp;</div>
       <p id="msg" style="min-height:2.8em"></p>
-      <button class="btn" id="cont" disabled>Continuar</button>
     </div>`);
   sfx.heartbeat(false);
   sfx.gong();
   await sleep(500);
-  const roll = game.rollDie();
+  const dice = [game.rollDie(), game.rollDie()];
+  const roll = dice[0] + dice[1];
   lastMinoRoll = roll;
-  await animateDie($('#die'), roll);
-  $('#res').textContent = `${roll} ${roll === 1 ? 'casa' : 'casas'}`;
+  await animateDie($('#die'), dice);
+  $('#res').textContent = `${dice[0]} + ${dice[1]} = ${roll} casas`;
   const res = game.minotaurTurn(roll);
   world.setMinotaur(game.minotaur.cell, game.minotaur.facing);
   const msg = $('#msg');
@@ -365,12 +367,11 @@ async function startRound() {
   } else {
     msg.textContent = MINO_LINES[Math.floor(Math.random() * MINO_LINES.length)];
   }
-  $('#cont').disabled = false;
-  $('#cont').focus();
-  $('#cont').onclick = () => {
-    if (!game.alivePlayers().length) return minotaurWins();
-    nextPlayer();
-  };
+  // Sem botões: dá tempo para ler e segue sozinho
+  await sleep(res.caught.length ? 3200 : 2200);
+  if (phase !== 'minotaur' || !game) return;
+  if (!game.alivePlayers().length) return minotaurWins();
+  nextPlayer();
 }
 
 function nextPlayer() {
@@ -386,7 +387,7 @@ function nextPlayer() {
       <div class="big-ico">${ICONS[c.id]}</div>
       <h2>Vez de ${esc(p.name)}</h2>
       <p class="muted">${c.name}, ${c.title.toLowerCase()}</p>
-      <p>Passa o dispositivo a <b>${esc(p.name)}</b>.<br>O dado negro do Minotauro tirou <b>${lastMinoRoll}</b>.</p>
+      <p>Passa o dispositivo a <b>${esc(p.name)}</b>.<br>Os dados negros do Minotauro somaram <b>${lastMinoRoll}</b>.</p>
       ${newsHTML(p)}
       <button class="btn" id="ready">Estou pronto</button>
     </div>`, '');
@@ -410,6 +411,7 @@ function beginTurn(p) {
   phase = 'preroll';
   p.steps = 0;
   p.asked = false;
+  p.doubled = false;
   document.documentElement.style.setProperty('--pc', p.color);
   world.layoutPieces(game.players, p.id);
   world.setMinotaur(game.minotaur.cell, game.minotaur.facing);
@@ -422,7 +424,7 @@ function beginTurn(p) {
   $('#compass').hidden = !config.compass;
   renderRoster(p);
   renderSteps(p, 0);
-  setAction('🎲 Lançar dado', rollForPlayer);
+  setAction('', null);
   updateControls();
   renderPoints(p);
   $('#btnPowers').hidden = !playsQuiz(p);
@@ -433,9 +435,9 @@ function beginTurn(p) {
 // Depois da pergunta (ou sem ela): o jogador lança o dado
 function startMoving(p) {
   renderPoints(p);
-  toast('Lança o dado. Podes rodar para olhar em volta.', 2200);
   nearWarned = false;
   setTimeout(() => checkMinotaurNearby(p), 900);
+  rollForPlayer();
 }
 
 // ---------- Perguntas de História ----------
@@ -498,7 +500,7 @@ function checkMinotaurNearby(p, quiet = false) {
 // ---------- Pontos e poderes ----------
 function renderPoints(p) {
   $('#pts').textContent = `⭐ ${p.points}`;
-  const can = POWERS.some((x) => p.points >= x.cost);
+  const can = POWERS.some((x) => p.points >= x.cost && !(x.id === 'dice' && p.doubled));
   $('#btnPowers').classList.toggle('ready', can);
   renderRoster(p);
 }
@@ -514,7 +516,7 @@ function powersScreen() {
       <h2>⭐ ${p.points} ${p.points === 1 ? 'ponto' : 'pontos'}</h2>
       <p class="muted">Ganha pontos a acertar nas perguntas. Os pontos são gastos quando usas o poder.</p>
       <div class="powers">${POWERS.map((w) => `
-        <button class="power" data-id="${w.id}" ${p.points < w.cost ? 'disabled' : ''}>
+        <button class="power" data-id="${w.id}" ${p.points < w.cost || (w.id === 'dice' && (p.doubled || prev !== 'move')) ? 'disabled' : ''}>
           <span class="cost">⭐ ${w.cost}</span>
           <span><b>${w.name}</b><small>${w.desc}</small></span>
         </button>`).join('')}</div>
@@ -530,6 +532,7 @@ function powersScreen() {
     busy = true;
     sfx.magic();
     if (power.id === 'map') await showMap(p);
+    if (power.id === 'dice') await extraDie(p);
     if (power.id === 'move') {
       world.setMinotaur(game.minotaur.cell, game.minotaur.facing);
       sfx.roar();
@@ -549,7 +552,7 @@ function powersScreen() {
 }
 
 // Desenha o mapa do labirinto. Com um jogador, fica virado para onde ele olha
-// (e sem o Minotauro); sem jogador, é a vista geral com o norte para cima.
+// e o Minotauro; sem jogador, é a vista geral com o norte para cima.
 function mapCanvas(size, p) {
   const b = game.board;
   const cv = document.createElement('canvas');
@@ -603,6 +606,9 @@ function mapCanvas(size, p) {
     return cv;
   }
   for (const o of game.players) if (o.alive && o !== p) dot(o.cell, o.color, cs * 0.32);
+  const [mi, mj] = b.ij(game.minotaur.cell);
+  ctx.fillStyle = '#000'; ctx.strokeStyle = '#ff3b1f'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(X(mi) + cs / 2, Y(mj) + cs / 2, cs * 0.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   // o jogador: seta a apontar para onde olha
   const [pi, pj] = b.ij(p.cell);
   ctx.save();
@@ -615,14 +621,14 @@ function mapCanvas(size, p) {
   return cv;
 }
 
-// Poder "Visão de Dédalo": mostra o mapa (virado para onde estás a olhar) durante 1 segundo
+// Poder "Visão de Dédalo": mostra o mapa (virado para onde estás a olhar) e o Minotauro durante 3 segundos
 async function showMap(p) {
   const size = Math.floor(Math.min(window.innerWidth, window.innerHeight) * 0.92);
   const cv = mapCanvas(size, p);
   cv.className = 'map-overlay';
   document.body.appendChild(cv);
   requestAnimationFrame(() => cv.classList.add('show'));
-  await sleep(1000);
+  await sleep(3000);
   cv.classList.remove('show');
   await sleep(300);
   cv.remove();
@@ -669,6 +675,21 @@ async function rollForPlayer() {
   updateControls();
 }
 
+// Poder "Dados de Hermes": segundo dado, somado aos passos
+async function extraDie(p) {
+  const holder = $('#hudDie');
+  holder.innerHTML = dieHTML(false);
+  holder.hidden = false;
+  const v = game.rollDie();
+  await animateDie(holder, v);
+  p.steps += v;
+  rolledTotal += v;
+  renderSteps(p, rolledTotal);
+  toast(`Segundo dado: ${v}! Ficas com ${p.steps} ${p.steps === 1 ? 'passo' : 'passos'}.`, 1800);
+  await sleep(700);
+  holder.hidden = true;
+}
+
 function updateControls() {
   const p = game?.current;
   const canFwd = p && phase === 'move' && p.steps > 0 && game.canMoveForward(p);
@@ -689,7 +710,7 @@ async function turn(k) {
 async function forward() {
   if (busy) return;
   const p = game.current;
-  if (phase === 'preroll') return toast('Primeiro lança o dado.');
+  if (phase === 'preroll') return toast('O dado está a rolar…');
   if (phase !== 'move') return;
   if (p.steps <= 0) return toast('Já não tens passos. Termina a vez.');
   if (!game.canMoveForward(p)) { sfx.bump(); return toast('Uma parede bloqueia o caminho.'); }
@@ -870,8 +891,7 @@ window.addEventListener('keydown', (e) => {
   else if (k === 'arrowdown' || k === 's') { e.preventDefault(); turn(2); }
   else if (k === ' ' || k === 'enter') {
     e.preventDefault();
-    if (phase === 'preroll') rollForPlayer();
-    else if (phase === 'move') endTurn();
+    if (phase === 'move') endTurn();
   } else if (k === 'p') powersScreen();
   else if (k === 'escape') menuOverlay();
 });
