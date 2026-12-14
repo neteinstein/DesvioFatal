@@ -3,7 +3,7 @@ import { DIRS, regenerateWalls } from './maze.js';
 import { gradeForAge } from './questions.js';
 
 // O Minotauro nunca se afasta mais do que LEASH casas (pelo labirinto) do centro
-export const LEASH = 6;
+export const LEASH = 12;
 
 // Poderes comprados com pontos ganhos nas perguntas
 export const POWERS = [
