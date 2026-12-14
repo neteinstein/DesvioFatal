@@ -135,7 +135,7 @@ function rulesScreen(back) {
         <li>Na tua vez lanças o dado e avanças até esse número de casas, <b>uma de cada vez</b>, em primeira pessoa. Não podes atravessar paredes. Rodar para olhar em volta e para trás é grátis. Podes terminar a vez mais cedo; depois do último passo tens no máximo <b>5 segundos</b> até a vez passar.</li>
         <li>Quem <b>tocar no Minotauro</b> — entrando na casa dele ou sendo apanhado — perde. Se todos forem apanhados, ganha o Minotauro.</li>
         <li>No início de cada vez, o herói pode responder a uma <b>pergunta</b> (até 3 seguidas, enquanto acertar; ficam mais difíceis quanto mais acertar) de História ou Ciências (e Filosofia a partir do 10.º ano), do seu ano de escolaridade (1.º ao 12.º, calculado pela idade), ou passar. Se acertar, ganha <b>1 ponto</b>. Quem tem <b>${NO_QUESTIONS_AGE} anos ou menos</b> responde a perguntas de matemática simples. <b>Quem acerta joga esse turno com 2 dados.</b></li>
-        <li><b>Poderes</b> (os pontos são gastos ao usar): ⭐2 <i>Visão de Dédalo</i> — ver o mapa (e o Minotauro) durante 5 segundos; ⭐3 <i>Sopro de Bóreas</i> — congelar o herói que estiver à vista à tua frente (perde a próxima jogada); ⭐4 <i>Fúria de Héracles</i> — rebentar a parede à frente (se houver caminho do outro lado); ⭐4 <i>Engano de Hermes</i> — o Minotauro muda de sítio, sem se saber para onde; ⭐5 <i>Ira de Poseidon</i> — as paredes do labirinto mudam para todos.</li>
+        <li><b>Poderes</b> (os pontos são gastos ao usar): ⭐2 <i>Salto de Ícaro</i> — 3 saltos guardados para espreitar por cima das paredes; ⭐2 <i>Visão de Dédalo</i> — ver o mapa (e o Minotauro) durante 5 segundos; ⭐3 <i>Sopro de Bóreas</i> — congelar o herói que estiver à vista à tua frente (perde a próxima jogada); ⭐4 <i>Fúria de Héracles</i> — rebentar a parede à frente (se houver caminho do outro lado); ⭐4 <i>Engano de Hermes</i> — o Minotauro muda de sítio, sem se saber para onde; ⭐5 <i>Ira de Poseidon</i> — as paredes do labirinto mudam para todos.</li>
         <li>Cada herói deixa no chão o seu <b>fio de Ariadne</b> colorido. O feixe dourado no céu marca o centro.</li>
         <li><b>Controlos:</b> setas no ecrã, ou no teclado: ← → rodar, ↑ avançar, ↓ olhar para trás, Espaço para terminar a vez, P para os poderes.</li>
       </ul>
@@ -584,6 +584,8 @@ function renderPoints(p) {
   $('#pts').textContent = `⭐ ${p.points}`;
   const can = POWERS.some((x) => p.points >= x.cost && !(x.id === 'breach' && !game.canBreach(p)));
   $('#btnPowers').classList.toggle('ready', can);
+  $('#btnJump').hidden = !(p.jumps > 0) || hud.hidden;
+  $('#jumps').textContent = `×${p.jumps}`;
   renderRoster(p);
 }
 
@@ -613,6 +615,7 @@ function powersScreen() {
     renderPoints(p);
     busy = true;
     sfx.magic();
+    if (power.id === 'jump') toast(`🦅 Ganhaste ${p.jumps} ${p.jumps === 1 ? 'salto' : 'saltos'}! Usa o botão Saltar para espreitar por cima das paredes.`, 3000);
     if (power.id === 'map') await showMap(p);
     if (power.id === 'freeze') {
       sfx.quake();
@@ -724,6 +727,19 @@ async function showMap(p) {
   cv.classList.remove('show');
   await sleep(300);
   cv.remove();
+}
+
+// Salto de Ícaro: espreitar por cima das paredes (gasta um dos saltos guardados)
+async function jump() {
+  const p = game?.current;
+  if (!p || busy || !['preroll', 'move'].includes(phase) || !screen.hidden) return;
+  if (!game.useJump(p)) return;
+  busy = true;
+  renderPoints(p);
+  sfx.whoosh();
+  await world.peek();
+  busy = false;
+  updateControls();
 }
 
 function renderRoster(cur) {
@@ -979,6 +995,7 @@ bindBtn('#btnBack', () => turn(2));
 bindBtn('#btnFwd', forward);
 bindBtn('#btnMenu', menuOverlay);
 bindBtn('#btnPowers', powersScreen);
+bindBtn('#btnJump', jump);
 
 window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement) return;
@@ -999,6 +1016,7 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     if (phase === 'move') endTurn();
   } else if (k === 'p') powersScreen();
+  else if (k === 'j') jump();
   else if (k === 'escape') menuOverlay();
 });
 

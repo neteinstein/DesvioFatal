@@ -7,12 +7,15 @@ export const LEASH = 12;
 
 // Poderes comprados com pontos ganhos nas perguntas
 export const POWERS = [
+  { id: 'jump', cost: 2, name: 'Salto de Ícaro', desc: 'Ganhas 3 saltos por cima das paredes para espreitar. Ficam guardados até os gastares.' },
   { id: 'map', cost: 2, name: 'Visão de Dédalo', desc: 'Vês o mapa do labirinto, com o Minotauro, durante 5 segundos.' },
   { id: 'breach', cost: 4, name: 'Fúria de Héracles', desc: 'Rebentas a parede à tua frente (só se houver caminho do outro lado).' },
   { id: 'freeze', cost: 3, name: 'Sopro de Bóreas', desc: 'Congelas o herói que estiver à tua frente, à vista: perde a próxima jogada.' },
   { id: 'move', cost: 4, name: 'Engano de Hermes', desc: 'O Minotauro é levado para outro sítio — sem saberes para onde.' },
   { id: 'walls', cost: 5, name: 'Ira de Poseidon', desc: 'Um terramoto muda as paredes do labirinto para todos os jogadores.' },
 ];
+
+export const JUMPS_PER_POWER = 3;
 
 export class Game {
   constructor(board, playerConfigs, rand = Math.random) {
@@ -26,6 +29,7 @@ export class Game {
       age: cfg.age ?? 12,
       grade: gradeForAge(cfg.age ?? 12),
       points: 0,
+      jumps: 0,
       asked: false,
       news: [],
       cell: board.starts[k],
@@ -173,12 +177,20 @@ export class Game {
     const target = powerId === 'freeze' ? this.visibleTarget(p) : null;
     if (powerId === 'freeze' && !target) return null;
     p.points -= power.cost;
+    if (powerId === 'jump') { p.jumps += JUMPS_PER_POWER; return power; }
     if (powerId === 'breach') this.board.carve(p.cell, p.facing);
     if (powerId === 'move') this.relocateMinotaur();
     if (powerId === 'walls') this.reshuffleWalls();
     if (target) { target.frozen = true; target.news.push({ by: p.id, power: 'freeze' }); this.lastTarget = target; }
     else for (const o of this.players) if (o !== p && o.alive) o.news.push({ by: p.id, power: powerId });
     return power;
+  }
+
+  // Gasta um salto guardado (para espreitar por cima das paredes)
+  useJump(p) {
+    if (p.jumps <= 0) return false;
+    p.jumps--;
+    return true;
   }
 
   // Leva o Minotauro para outra casa da sua zona, longe dos jogadores

@@ -321,6 +321,22 @@ export class World {
     }
   }
 
+  // Salto: a câmara sobe acima das paredes, espreita para a frente e volta a descer
+  async peek(seconds = 2.6) {
+    const cam = this.camera, fog = this.scene.fog;
+    const p0 = cam.position.clone(), far0 = fog.far, near0 = fog.near;
+    const fwd = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+    const top = new THREE.Vector3(p0.x + fwd.x * -1.2, WALL_H + 5.5, p0.z + fwd.z * -1.2);
+    const set = (v, pitch) => { cam.position.copy(v); cam.rotation.set(pitch, this.yaw, 0, 'YXZ'); };
+    const lerpTo = (t, a, pa, b, pb) => set(new THREE.Vector3().lerpVectors(a, b, ease(t)), pa + (pb - pa) * ease(t));
+    await this.tween(450, (t) => { lerpTo(t, p0, -0.04, top, -0.75); fog.far = far0 + (40 - far0) * ease(t); fog.near = near0 + (12 - near0) * ease(t); });
+    set(top, -0.75);
+    await new Promise((r) => setTimeout(r, seconds * 1000));
+    await this.tween(450, (t) => { lerpTo(t, top, -0.75, p0, -0.04); fog.far = 40 + (far0 - 40) * ease(t); fog.near = 12 + (near0 - 12) * ease(t); });
+    fog.far = far0; fog.near = near0;
+    this.applyCamera();
+  }
+
   // Câmara FPV
   placeCamera(cell, facing) {
     this.camPos.copy(this.cellPos(this.board, cell));
