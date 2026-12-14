@@ -8,7 +8,7 @@ Jogo de tabuleiro virtual, em 3D e na primeira pessoa, passado na Grécia Antiga
 - Cada herói começa num vértice, sempre a **pelo menos 36 casas** do centro (pelo caminho do labirinto). As distâncias de partida são equilibradas entre os jogadores.
 - Antes do jogo, cada jogador escolhe o nome, a personagem e a cor da peça. A ordem de jogo é sorteada.
 - **Cada ronda começa com o Minotauro**: lança dois dados negros e move-se às escuras. Vê-se o resultado do dado, mas não o tabuleiro dele.
-- O Minotauro vai sempre na direção do herói mais próximo, mas nunca se afasta mais de 6 casas do centro.
+- O Minotauro vai sempre na direção do herói mais próximo, mas nunca se afasta mais de 12 casas do centro.
 - Na sua vez, cada herói lança o dado e avança até esse número de casas, uma de cada vez, em primeira pessoa. Não se atravessam paredes. Rodar para olhar em volta e para trás é livre. Pode terminar-se a vez mais cedo.
 - Quem **tocar no Minotauro** (entrar na casa dele, ou ser apanhado) perde. Se todos forem apanhados, ganha o Minotauro.
 - **Ganha o primeiro herói a chegar ao centro** (o altar dourado).

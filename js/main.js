@@ -5,6 +5,7 @@ import { pickQuestion, gradeForAge, SUBJECTS } from './questions.js';
 import { World } from './world.js';
 import { CHARACTERS, PALETTE, COLOR_NAMES, ICONS, MINOTAUR_ICON } from './characters.js';
 import * as sfx from './audio.js';
+import { VERSION } from './version.js';
 
 const $ = (s) => document.querySelector(s);
 const screen = $('#screen');
@@ -98,7 +99,7 @@ function titleScreen() {
         <button class="btn" id="go">Escolher heróis</button>
         <button class="btn ghost" id="rules">Regras</button>
       </div>
-      <p class="credits">Feito por Guilherme e <a href="https://pedrovicente.pt" target="_blank" rel="noopener">Pedro Vicente</a></p>
+      <p class="credits">Feito por Guilherme e <a href="https://pedrovicente.pt" target="_blank" rel="noopener">Pedro Vicente</a> · v${VERSION}</p>
     </div>`, 'title');
   screen.querySelectorAll('.count-picker button').forEach((b) => b.onclick = () => {
     config.count = +b.dataset.n;
@@ -875,6 +876,7 @@ function menuOverlay() {
         <button class="btn ghost" id="sound">Som: ${config.sound ? 'ligado' : 'desligado'}</button>
         <button class="btn ghost" id="quit">Abandonar jogo</button>
       </div>
+      <p class="credits">Desvio Fatal · versão ${VERSION}</p>
     </div>`, 'dim');
   const resume = () => { phase = prev; hideScreen(); };
   $('#resume').onclick = resume;
