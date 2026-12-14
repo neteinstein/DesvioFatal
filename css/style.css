@@ -121,8 +121,28 @@ p { font-size: 18px; line-height: 1.4; }
 .pass h2 { color: var(--c); filter: brightness(1.3); }
 
 /* Regras */
-.rules { text-align: left; }
-.rules li { font-size: 17px; margin: 6px 0; line-height: 1.35; }
+/* Regras em papiro */
+.rules {
+  text-align: left; max-width: 600px; padding: 34px 28px 30px; color: #3a2610;
+  background:
+    radial-gradient(ellipse at 15% 10%, rgba(255,246,214,.55), transparent 55%),
+    radial-gradient(ellipse at 90% 95%, rgba(120,72,24,.35), transparent 50%),
+    repeating-linear-gradient(0deg, rgba(110,70,25,.07) 0 2px, transparent 2px 7px),
+    repeating-linear-gradient(90deg, rgba(150,100,40,.06) 0 1px, transparent 1px 11px),
+    linear-gradient(180deg, #e6cf9a, #d8bb7e 45%, #cfae6c);
+  border-radius: 6px;
+  clip-path: polygon(0 1.5%, 3% 0, 8% 1.2%, 15% 0, 24% 1%, 33% 0, 44% 1.4%, 55% 0, 66% 1.1%, 77% 0, 88% 1.3%, 96% 0, 100% 1.2%,
+    99% 12%, 100% 25%, 98.6% 40%, 100% 55%, 98.8% 70%, 100% 85%, 99% 100%,
+    92% 98.8%, 83% 100%, 72% 98.6%, 60% 100%, 48% 98.9%, 36% 100%, 24% 98.7%, 12% 100%, 4% 98.8%, 0 100%,
+    1.2% 88%, 0 74%, 1.3% 58%, 0 44%, 1.1% 30%, 0 16%);
+}
+.rules h2 { color: #5a3314; filter: none; text-shadow: 0 1px 0 rgba(255,240,200,.6); }
+.rules .meander { filter: sepia(1) brightness(.5) saturate(1.5); opacity: .7; }
+.rules ul { list-style: none; padding: 0; margin: 10px 0 18px; }
+.rules li { font-size: 17.5px; margin: 8px 0; line-height: 1.4; padding-left: 22px; position: relative; font-style: normal; }
+.rules li::before { content: ''; position: absolute; left: 3px; top: .62em; width: 8px; height: 8px; background: #8a4b17; transform: rotate(45deg); }
+.rules b { color: #4a210a; }
+.rules .btn { color: #f3e4bd; background: linear-gradient(180deg, #7a4a1d, #5a3314); border-color: #3a2008; box-shadow: 0 2px 0 #2a1506; }
 
 /* ---------- Dado 3D ---------- */
 .dice-pair { display: flex; justify-content: center; gap: 28px; }
