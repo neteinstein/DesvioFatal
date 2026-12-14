@@ -305,6 +305,7 @@ p { font-size: 18px; line-height: 1.4; }
 .hud-top { right: 62px; }
 .menu-btn { top: calc(80px + var(--safe-t)); }
 .powers-btn { top: calc(130px + var(--safe-t)); }
+.jump-btn { top: calc(176px + var(--safe-t)); color: #1b1206; background: linear-gradient(180deg, #bfe3ff, #6fb4e8); border-color: #fff; }
 
 /* ---------- Introdução e mapa inicial ---------- */
 .intro .goal { display: flex; gap: 14px; align-items: flex-start; text-align: left; margin: 12px 0; padding: 12px 14px; border-radius: 14px; background: #0f1226; border-left: 5px solid var(--gold); }
