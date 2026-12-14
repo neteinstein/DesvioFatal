@@ -325,12 +325,72 @@ const FILOSOFIA = [
   [12, 'Para Aristóteles, o ser humano é por natureza um animal:', 'Político', 'Solitário', 'Racional e imortal', 'Divino'],
 ];
 
-export const SUBJECTS = { historia: 'História', ciencias: 'Ciências', filosofia: 'Filosofia' };
+// Matemática simples (nível 1 a 3) para os heróis mais novos
+const MATEMATICA = [
+  [1, 'Quanto é 1 + 2?', '3', '6', '1', '5'],
+  [1, 'Quanto é 2 + 2?', '4', '5', '6', '3'],
+  [1, 'Quanto é 3 + 1?', '4', '6', '5', '2'],
+  [1, 'Quanto é 2 + 3?', '5', '4', '6', '3'],
+  [1, 'Quanto é 4 + 1?', '5', '4', '6', '8'],
+  [1, 'Quanto é 3 + 3?', '6', '8', '9', '7'],
+  [1, 'Quanto é 5 + 2?', '7', '9', '8', '10'],
+  [1, 'Quanto é 4 + 4?', '8', '7', '11', '6'],
+  [1, 'Quanto é 6 + 1?', '7', '6', '5', '9'],
+  [1, 'Quanto é 5 + 3?', '8', '9', '11', '10'],
+  [1, 'Quanto é 5 − 2?', '3', '2', '5', '4'],
+  [1, 'Quanto é 8 − 3?', '5', '3', '6', '7'],
+  [1, 'Quanto é 9 − 4?', '5', '3', '4', '8'],
+  [1, 'Quanto é 7 − 5?', '2', '1', '4', '0'],
+  [1, 'Quanto é 6 − 6?', '0', '2', '1', '3'],
+  [2, 'Quanto é 8 + 7?', '15', '18', '14', '17'],
+  [2, 'Quanto é 9 + 6?', '15', '18', '13', '14'],
+  [2, 'Quanto é 12 + 5?', '17', '18', '16', '20'],
+  [2, 'Quanto é 11 + 8?', '19', '20', '17', '22'],
+  [2, 'Quanto é 14 + 4?', '18', '21', '20', '17'],
+  [2, 'Quanto é 13 + 6?', '19', '17', '18', '20'],
+  [2, 'Quanto é 10 + 10?', '20', '22', '21', '19'],
+  [2, 'Quanto é 9 + 9?', '18', '20', '17', '19'],
+  [2, 'Quanto é 15 − 6?', '9', '7', '10', '8'],
+  [2, 'Quanto é 18 − 9?', '9', '11', '12', '8'],
+  [2, 'Quanto é 20 − 7?', '13', '14', '15', '16'],
+  [2, 'Quanto é 17 − 8?', '9', '12', '11', '7'],
+  [2, 'Quanto é 14 − 5?', '9', '10', '7', '8'],
+  [2, 'Quanto é 16 − 9?', '7', '5', '8', '10'],
+  [3, 'Quanto é 2 × 3?', '6', '4', '9', '7'],
+  [3, 'Quanto é 2 × 4?', '8', '6', '7', '11'],
+  [3, 'Quanto é 5 × 2?', '10', '12', '11', '8'],
+  [3, 'Quanto é 5 × 3?', '15', '17', '13', '16'],
+  [3, 'Quanto é 10 × 2?', '20', '19', '23', '21'],
+  [3, 'Quanto é 2 × 6?', '12', '11', '14', '10'],
+  [3, 'Quanto é 5 × 5?', '25', '23', '24', '28'],
+  [3, 'Quanto é 10 × 3?', '30', '32', '31', '33'],
+  [3, 'Quanto é 2 × 8?', '16', '17', '14', '15'],
+  [3, 'Quanto é 3 × 3?', '9', '8', '10', '7'],
+  [3, 'Quanto é 4 × 3?', '12', '13', '15', '14'],
+  [3, 'Quanto é 10 × 5?', '50', '49', '53', '52'],
+  [3, 'Quanto é 20 ÷ 4?', '5', '4', '7', '6'],
+  [3, 'Quanto é 30 ÷ 5?', '6', '7', '8', '5'],
+  [3, 'Quanto é 18 ÷ 3?', '6', '9', '8', '7'],
+  [3, 'Quanto é 24 ÷ 6?', '4', '2', '6', '7'],
+  [1, 'Quantas patas tem um gato?', '4', '2', '3', '6'],
+  [1, 'Quantos dedos tem uma mão?', '5', '4', '6', '10'],
+  [1, 'Quantos lados tem um triângulo?', '3', '4', '5', '2'],
+  [1, 'Quantos lados tem um quadrado?', '4', '3', '5', '6'],
+  [2, 'Quantas horas tem um dia?', '24', '12', '60', '10'],
+  [2, 'Quantos dias tem uma semana?', '7', '5', '10', '12'],
+  [2, 'Quantos minutos tem uma hora?', '60', '30', '100', '24'],
+  [3, 'Quantos meses tem um ano?', '12', '10', '11', '7'],
+  [3, 'Qual é o dobro de 15?', '30', '25', '20', '35'],
+  [3, 'Qual é a metade de 50?', '25', '20', '30', '15'],
+];
+
+export const SUBJECTS = { historia: 'História', ciencias: 'Ciências', filosofia: 'Filosofia', matematica: 'Matemática' };
 
 export const QUESTIONS = [
   ...HISTORIA.map((r) => ['historia', ...r]),
   ...CIENCIAS.map((r) => ['ciencias', ...r]),
   ...FILOSOFIA.map((r) => ['filosofia', ...r]),
+  ...MATEMATICA.map((r) => ['matematica', ...r]),
 ].map(([subject, grade, q, ...opts], id) => ({ id, subject, grade, q, answer: opts[0], options: opts }));
 
 // Ano de escolaridade a partir da idade (6 anos → 1.º ano … 17 ou mais → 12.º ano)
@@ -340,10 +400,11 @@ export function gradeForAge(age) {
 
 // Escolhe uma pergunta do ano do jogador, sorteando primeiro a disciplina
 // (História, Ciências e, do 10.º ano em diante, Filosofia); se já não houver, procura nos anos vizinhos
-export function pickQuestion(grade, used, rand = Math.random) {
+// Com `only`, usa só essa disciplina (ex.: 'matematica', em que o "ano" é o nível 1–3)
+export function pickQuestion(grade, used, rand = Math.random, only = null) {
   for (let delta = 0; delta < 12; delta++) {
     for (const g of delta === 0 ? [grade] : [grade - delta, grade + delta]) {
-      const all = QUESTIONS.filter((q) => q.grade === g && !used.has(q.id));
+      const all = QUESTIONS.filter((q) => q.grade === g && !used.has(q.id) && (only ? q.subject === only : q.subject !== 'matematica'));
       if (all.length) {
         const subjects = [...new Set(all.map((q) => q.subject))];
         const subject = subjects[Math.floor(rand() * subjects.length)];
@@ -360,5 +421,5 @@ export function pickQuestion(grade, used, rand = Math.random) {
     }
   }
   used.clear();
-  return pickQuestion(grade, used, rand);
+  return pickQuestion(grade, used, rand, only);
 }
