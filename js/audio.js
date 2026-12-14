@@ -246,7 +246,15 @@ export function heartbeat(on, fast = false) {
 // ---------- Música de fundo (gerada em tempo real) ----------
 // Bordão grave + lira em modo frígio sobre Ré + tambor de moldura.
 let music = null;
-const SCALE = [0, 1, 3, 5, 7, 8, 10]; // modo frígio
+// Secções: a música muda de modo, tom, andamento e ritmo a cada 4 compassos
+const SECTIONS = [
+  { name: 'frígio', scale: [0, 1, 3, 5, 7, 8, 10], root: 62, bpm: 72, drums: [2, 0, 0, 1, 0, 0, 1, 0], density: 1 },
+  { name: 'dórico', scale: [0, 2, 3, 5, 7, 9, 10], root: 59, bpm: 84, drums: [2, 0, 1, 0, 2, 0, 1, 1], density: 1.2 },
+  { name: 'dominante frígio', scale: [0, 1, 4, 5, 7, 8, 10], root: 57, bpm: 96, drums: [2, 0, 1, 1, 2, 0, 1, 0], density: 1.3 },
+  { name: 'menor harmónico', scale: [0, 2, 3, 5, 7, 8, 11], root: 64, bpm: 66, drums: [2, 0, 0, 0, 1, 0, 0, 0], density: 0.8 },
+  { name: 'sombras', scale: [0, 1, 3, 6, 7, 8, 10], root: 55, bpm: 58, drums: [0, 0, 0, 0, 0, 0, 0, 0], density: 0.6 },
+  { name: 'marcha', scale: [0, 2, 3, 5, 7, 8, 10], root: 60, bpm: 108, drums: [2, 0, 1, 0, 2, 1, 1, 0], density: 1.1 },
+];
 const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
 export function setMusic(on) {
@@ -272,7 +280,9 @@ function startMusic() {
   const droneF = c.createBiquadFilter(); droneF.type = 'lowpass'; droneF.frequency.value = 380;
   const droneG = c.createGain(); droneG.gain.value = 0.11;
   droneF.connect(droneG); droneG.connect(master);
-  const drones = [38, 45, 50].map((m, k) => {
+  const droneOffs = [-24, -17, -12];
+  const drones = droneOffs.map((off, k) => {
+    const m = SECTIONS[0].root + off;
     const o = c.createOscillator();
     o.type = k === 2 ? 'triangle' : 'sawtooth';
     o.frequency.value = midi(m);
@@ -284,8 +294,15 @@ function startMusic() {
   const lfoG = c.createGain(); lfoG.gain.value = 160;
   lfo.connect(lfoG); lfoG.connect(droneF.frequency); lfo.start();
 
-  const beat = 60 / 72;
+  let sec = SECTIONS[0], secIdx = 0, beat = 60 / sec.bpm;
   let next = c.currentTime + 0.3, step = 0, deg = 7;
+  const changeSection = (at) => {
+    let k;
+    do { k = Math.floor(Math.random() * SECTIONS.length); } while (k === secIdx);
+    secIdx = k; sec = SECTIONS[k]; beat = 60 / sec.bpm;
+    drones.forEach((o, i) => o.frequency.setTargetAtTime(midi(sec.root + droneOffs[i]), Math.max(at - 0.5, c.currentTime), 1.2));
+    deg = Math.max(0, Math.min(14, deg));
+  };
   const pluck = (t, m, vel) => {
     const f = midi(m);
     for (const [type, mult, g] of [['triangle', 1, 0.5], ['sine', 2, 0.18], ['sine', 3, 0.06]]) {
@@ -312,13 +329,13 @@ function startMusic() {
   const schedule = () => {
     while (next < c.currentTime + 0.6) {
       const inBar = step % 8;
-      if (inBar === 0) drum(next, true);
-      if (inBar === 3 || inBar === 6) drum(next, false);
+      if (inBar === 0 && step > 0 && (step / 8) % 4 === 0) changeSection(next);
+      if (sec.drums[inBar]) drum(next, sec.drums[inBar] === 2);
       // melodia: passeio aleatório na escala, com pausas e notas longas
-      if (Math.random() < (inBar % 2 === 0 ? 0.7 : 0.35)) {
+      if (Math.random() < (inBar % 2 === 0 ? 0.7 : 0.35) * sec.density) {
         deg += [-2, -1, -1, 1, 1, 2, 0][Math.floor(Math.random() * 7)];
         deg = Math.max(0, Math.min(14, deg));
-        const oct = Math.floor(deg / 7), m = 62 + oct * 12 + SCALE[deg % 7];
+        const oct = Math.floor(deg / 7), m = sec.root + oct * 12 + sec.scale[deg % 7];
         pluck(next, m, inBar === 0 ? 0.9 : 0.6);
         if (inBar === 0 && Math.random() < 0.4) pluck(next, m - 12, 0.4);
       }

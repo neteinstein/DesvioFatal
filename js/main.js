@@ -129,7 +129,7 @@ function rulesScreen(back) {
         <li>Na tua vez lanças o dado e avanças até esse número de casas, <b>uma de cada vez</b>, em primeira pessoa. Não podes atravessar paredes. Rodar para olhar em volta e para trás é grátis. Podes terminar a vez mais cedo.</li>
         <li>Quem <b>tocar no Minotauro</b> — entrando na casa dele ou sendo apanhado — perde. Se todos forem apanhados, ganha o Minotauro.</li>
         <li>No início de cada vez, o herói pode responder a uma <b>pergunta</b> (até 3 seguidas, enquanto acertar; ficam mais difíceis quanto mais acertar) de História ou Ciências (e Filosofia a partir do 10.º ano), do seu ano de escolaridade (1.º ao 12.º, calculado pela idade), ou passar. Se acertar, ganha <b>1 ponto</b>. Quem tem <b>${NO_QUESTIONS_AGE} anos ou menos</b> não tem perguntas: joga só com o labirinto.</li>
-        <li><b>Poderes</b> (os pontos são gastos ao usar): ⭐2 <i>Visão de Dédalo</i> — ver o mapa (e o Minotauro) durante 3 segundos; ⭐3 <i>Dados de Hermes</i> — lançar um segundo dado e somar os passos; ⭐4 <i>Fúria de Héracles</i> — rebentar a parede à frente (se houver caminho do outro lado); ⭐4 <i>Engano de Hermes</i> — o Minotauro muda de sítio, sem se saber para onde; ⭐5 <i>Ira de Poseidon</i> — as paredes do labirinto mudam para todos.</li>
+        <li><b>Poderes</b> (os pontos são gastos ao usar): ⭐2 <i>Visão de Dédalo</i> — ver o mapa (e o Minotauro) durante 3 segundos; ⭐3 <i>Dados de Hermes</i> — lançar um segundo dado e somar os passos; ⭐3 <i>Sopro de Bóreas</i> — congelar o herói que estiver à vista à tua frente (perde a próxima jogada); ⭐4 <i>Fúria de Héracles</i> — rebentar a parede à frente (se houver caminho do outro lado); ⭐4 <i>Engano de Hermes</i> — o Minotauro muda de sítio, sem se saber para onde; ⭐5 <i>Ira de Poseidon</i> — as paredes do labirinto mudam para todos.</li>
         <li>Cada herói deixa no chão o seu <b>fio de Ariadne</b> colorido. O feixe dourado no céu marca o centro.</li>
         <li><b>Controlos:</b> setas no ecrã, ou no teclado: ← → rodar, ↑ avançar, ↓ olhar para trás, Espaço para terminar a vez, P para os poderes.</li>
       </ul>
@@ -408,6 +408,7 @@ async function minotaurChase(startCell, startFacing, path) {
 function nextPlayer() {
   const p = game.nextTurn();
   if (!p) return startRound();
+  if (p.frozen) return frozenTurn(p);
   phase = 'pass';
   hud.hidden = true;
   const c = charById(p.charId);
@@ -426,11 +427,32 @@ function nextPlayer() {
   $('#ready').onclick = () => beginTurn(p);
 }
 
+// Herói congelado: perde esta jogada (segue sozinho)
+async function frozenTurn(p) {
+  p.frozen = false;
+  phase = 'frozen';
+  hud.hidden = true;
+  const c = charById(p.charId);
+  show(`
+    <div class="panel pass" style="--c:${p.color}">
+      <div class="progress">RONDA ${game.round}</div>
+      <div class="big-ico">${ICONS[c.id]}</div>
+      <h2>❄️ ${esc(p.name)} está congelado</h2>
+      ${newsHTML(p)}
+      <p>Perde esta jogada.</p>
+    </div>`, '');
+  sfx.magic();
+  await sleep(2600);
+  if (phase !== 'frozen' || !game) return;
+  nextPlayer();
+}
+
 function newsHTML(p) {
   const lines = p.news.map((n) => {
     const who = game.players[n.by];
     const by = `<b style="color:${who.color}">${esc(who.name)}</b>`;
     if (n.power === 'walls') return `🌊 ${by} invocou a Ira de Poseidon: <b>as paredes do labirinto mudaram!</b>`;
+    if (n.power === 'freeze') return `❄️ ${by} congelou-te com o Sopro de Bóreas!`;
     if (n.power === 'breach') return `🔨 ${by} rebentou uma parede do labirinto.`;
     if (n.power === 'move') return `🪽 ${by} usou o Engano de Hermes: o Minotauro foi levado para outro sítio.`;
     return `🦉 ${by} espreitou o mapa do labirinto.`;
@@ -553,7 +575,7 @@ function powersScreen() {
       <h2>⭐ ${p.points} ${p.points === 1 ? 'ponto' : 'pontos'}</h2>
       <p class="muted">Ganha pontos a acertar nas perguntas. Os pontos são gastos quando usas o poder.</p>
       <div class="powers">${POWERS.map((w) => `
-        <button class="power" data-id="${w.id}" ${p.points < w.cost || (w.id === 'dice' && (p.doubled || prev !== 'move')) || (w.id === 'breach' && !game.canBreach(p)) ? 'disabled' : ''}>
+        <button class="power" data-id="${w.id}" ${p.points < w.cost || (w.id === 'dice' && (p.doubled || prev !== 'move')) || (w.id === 'breach' && !game.canBreach(p)) || (w.id === 'freeze' && !game.visibleTarget(p)) ? 'disabled' : ''}>
           <span class="cost">⭐ ${w.cost}</span>
           <span><b>${w.name}</b><small>${w.desc}</small></span>
         </button>`).join('')}</div>
@@ -569,6 +591,11 @@ function powersScreen() {
     busy = true;
     sfx.magic();
     if (power.id === 'map') await showMap(p);
+    if (power.id === 'freeze') {
+      sfx.quake();
+      flash('gold');
+      toast(`❄️ Congelaste ${game.lastTarget.name}! Perde a próxima jogada.`, 2600);
+    }
     if (power.id === 'dice') await extraDie(p);
     if (power.id === 'breach') {
       sfx.quake();
