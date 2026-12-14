@@ -7,7 +7,7 @@ export const LEASH = 12;
 
 // Poderes comprados com pontos ganhos nas perguntas
 export const POWERS = [
-  { id: 'map', cost: 2, name: 'Visão de Dédalo', desc: 'Vês o mapa do labirinto, com o Minotauro, durante 3 segundos.' },
+  { id: 'map', cost: 2, name: 'Visão de Dédalo', desc: 'Vês o mapa do labirinto, com o Minotauro, durante 5 segundos.' },
   { id: 'breach', cost: 4, name: 'Fúria de Héracles', desc: 'Rebentas a parede à tua frente (só se houver caminho do outro lado).' },
   { id: 'freeze', cost: 3, name: 'Sopro de Bóreas', desc: 'Congelas o herói que estiver à tua frente, à vista: perde a próxima jogada.' },
   { id: 'move', cost: 4, name: 'Engano de Hermes', desc: 'O Minotauro é levado para outro sítio — sem saberes para onde.' },

@@ -130,12 +130,12 @@ function rulesScreen(back) {
         <li><b>Objetivo:</b> ser o primeiro herói a chegar ao centro do labirinto, onde brilha o altar dourado.</li>
         <li>O tabuleiro é uma figura com tantos vértices quantos os jogadores (2 a 7). Cada herói começa num vértice, sempre a pelo menos <b>36 casas</b> do centro.</li>
         <li>A ordem de jogo é sorteada no início.</li>
-        <li>Cada ronda começa com o <b>Minotauro</b>: lança <b>dois dados negros</b> e move-se na escuridão. Vês o resultado, mas não vês por onde anda.</li>
+        <li>Cada ronda começa com o <b>Minotauro</b>: lança <b>dois dados negros</b> e move-se na escuridão. Vês o resultado e o Minotauro a andar.</li>
         <li>O Minotauro vai sempre na direção do herói mais próximo, mas nunca se afasta mais de ${LEASH} casas do centro.</li>
         <li>Na tua vez lanças o dado e avanças até esse número de casas, <b>uma de cada vez</b>, em primeira pessoa. Não podes atravessar paredes. Rodar para olhar em volta e para trás é grátis. Podes terminar a vez mais cedo; depois do último passo tens no máximo <b>5 segundos</b> até a vez passar.</li>
         <li>Quem <b>tocar no Minotauro</b> — entrando na casa dele ou sendo apanhado — perde. Se todos forem apanhados, ganha o Minotauro.</li>
         <li>No início de cada vez, o herói pode responder a uma <b>pergunta</b> (até 3 seguidas, enquanto acertar; ficam mais difíceis quanto mais acertar) de História ou Ciências (e Filosofia a partir do 10.º ano), do seu ano de escolaridade (1.º ao 12.º, calculado pela idade), ou passar. Se acertar, ganha <b>1 ponto</b>. Quem tem <b>${NO_QUESTIONS_AGE} anos ou menos</b> responde a perguntas de matemática simples. <b>Quem acerta joga esse turno com 2 dados.</b></li>
-        <li><b>Poderes</b> (os pontos são gastos ao usar): ⭐2 <i>Visão de Dédalo</i> — ver o mapa (e o Minotauro) durante 3 segundos; ⭐3 <i>Sopro de Bóreas</i> — congelar o herói que estiver à vista à tua frente (perde a próxima jogada); ⭐4 <i>Fúria de Héracles</i> — rebentar a parede à frente (se houver caminho do outro lado); ⭐4 <i>Engano de Hermes</i> — o Minotauro muda de sítio, sem se saber para onde; ⭐5 <i>Ira de Poseidon</i> — as paredes do labirinto mudam para todos.</li>
+        <li><b>Poderes</b> (os pontos são gastos ao usar): ⭐2 <i>Visão de Dédalo</i> — ver o mapa (e o Minotauro) durante 5 segundos; ⭐3 <i>Sopro de Bóreas</i> — congelar o herói que estiver à vista à tua frente (perde a próxima jogada); ⭐4 <i>Fúria de Héracles</i> — rebentar a parede à frente (se houver caminho do outro lado); ⭐4 <i>Engano de Hermes</i> — o Minotauro muda de sítio, sem se saber para onde; ⭐5 <i>Ira de Poseidon</i> — as paredes do labirinto mudam para todos.</li>
         <li>Cada herói deixa no chão o seu <b>fio de Ariadne</b> colorido. O feixe dourado no céu marca o centro.</li>
         <li><b>Controlos:</b> setas no ecrã, ou no teclado: ← → rodar, ↑ avançar, ↓ olhar para trás, Espaço para terminar a vez, P para os poderes.</li>
       </ul>
@@ -375,14 +375,29 @@ async function startRound() {
     const names = res.caught.map((id) => `<b style="color:${game.players[id].color}">${esc(game.players[id].name)}</b>`).join(' e ');
     $('#msg').innerHTML = `💀 O Minotauro saiu das sombras e apanhou ${names}!`;
   } else {
+    await minotaurWalk(startCell, startFacing, res.path);
     world.setMinotaur(game.minotaur.cell, game.minotaur.facing);
-    msg.textContent = MINO_LINES[Math.floor(Math.random() * MINO_LINES.length)];
+    $('#msg').textContent = MINO_LINES[Math.floor(Math.random() * MINO_LINES.length)];
   }
   // Sem botões: dá tempo para ler e segue sozinho
   await sleep(res.caught.length ? 3200 : 2200);
   if (phase !== 'minotaur' || !game) return;
   if (!game.alivePlayers().length) return minotaurWins();
   nextPlayer();
+}
+
+// Mostra o Minotauro a andar (em 3.ª pessoa) enquanto o ecrã dos dados fica escondido
+async function minotaurWalk(startCell, startFacing, path) {
+  if (!path.length) return;
+  const html = screen.innerHTML, cls = screen.className;
+  await sleep(500);
+  hideScreen();
+  world.setMinotaur(startCell, startFacing);
+  await world.walkMinotaur(startCell, startFacing, path);
+  await sleep(500);
+  screen.className = cls;
+  screen.innerHTML = html;
+  screen.hidden = false;
 }
 
 // Quando o Minotauro apanha alguém: vê-se o percurso do ponto de vista dele
@@ -539,8 +554,8 @@ function questionScreen(p) {
       : `Errado. A resposta certa era <b>${esc(q.answer)}</b>.`;
     const row = screen.querySelector('.row');
     const more = right && p.streak < 3;
-    row.innerHTML = (more ? `<button class="btn ghost" id="again">Outra pergunta (${p.streak + 1}/3)</button>` : '') + '<button class="btn" id="cont">Continuar</button>';
-    $('#cont').focus();
+    row.innerHTML = (more ? `<button class="btn" id="again">Outra pergunta (${p.streak + 1}/3)</button>` : '') + `<button class="btn${more ? ' ghost' : ''}" id="cont">${more ? 'Parar e jogar' : 'Continuar'}</button>`;
+    $(more ? '#again' : '#cont').focus();
     $('#cont').onclick = resumeTurn;
     if (more) $('#again').onclick = () => questionScreen(p);
   });
@@ -698,14 +713,14 @@ function mapCanvas(size, p) {
   return cv;
 }
 
-// Poder "Visão de Dédalo": mostra o mapa (virado para onde estás a olhar) e o Minotauro durante 3 segundos
+// Poder "Visão de Dédalo": mostra o mapa (virado para onde estás a olhar) e o Minotauro durante 5 segundos
 async function showMap(p) {
   const size = Math.floor(Math.min(window.innerWidth, window.innerHeight) * 0.92);
   const cv = mapCanvas(size, p);
   cv.className = 'map-overlay';
   document.body.appendChild(cv);
   requestAnimationFrame(() => cv.classList.add('show'));
-  await sleep(3000);
+  await sleep(5000);
   cv.classList.remove('show');
   await sleep(300);
   cv.remove();
@@ -969,7 +984,7 @@ window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement) return;
   if (!screen.hidden) {
     if (e.key === 'Enter' || e.key === ' ') {
-      const b = screen.querySelector('#ready:not([disabled]), #cont:not([disabled])');
+      const b = screen.querySelector('#again:not([disabled]), #ready:not([disabled]), #cont:not([disabled])');
       if (b) { e.preventDefault(); b.click(); }
     }
     return;
