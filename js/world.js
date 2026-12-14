@@ -296,6 +296,31 @@ export class World {
     this.minotaur.rotation.y = YAW[facing] + Math.PI;
   }
 
+  // Mostra o Minotauro a andar pelo caminho (câmara em 3.ª pessoa, uma casa atrás dele)
+  async walkMinotaur(startCell, startFacing, path) {
+    if (!this.minotaur || !path.length) return;
+    const b = this.board, m = this.minotaur;
+    const P = [startCell, ...path].map((id) => this.cellPos(b, id));
+    const dirOf = (from, to) => [0, 1, 2, 3].find((d) => b.neighbor(from, d) === to);
+    const cells = [startCell, ...path];
+    const h0 = DIRS[startFacing];
+    const camStart = new THREE.Vector3(P[0].x - h0.di * 0.9, 0, P[0].z - h0.dj * 0.9);
+    const cam = (v, y = 2.7) => this.camera.position.set(v.x, y, v.z);
+    m.position.set(P[0].x, 0, P[0].z);
+    for (let k = 0; k < path.length; k++) {
+      const d = dirOf(cells[k], cells[k + 1]);
+      m.rotation.y = YAW[d] + Math.PI;
+      const camFrom = k === 0 ? camStart : P[k - 1], camTo = P[k];
+      await this.tween(520, (t) => {
+        const e = ease(t);
+        m.position.x = P[k].x + (P[k + 1].x - P[k].x) * e;
+        m.position.z = P[k].z + (P[k + 1].z - P[k].z) * e;
+        cam(new THREE.Vector3().lerpVectors(camFrom, camTo, e));
+        this.camera.lookAt(m.position.x, 0.7, m.position.z);
+      });
+    }
+  }
+
   // Câmara FPV
   placeCamera(cell, facing) {
     this.camPos.copy(this.cellPos(this.board, cell));
