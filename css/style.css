@@ -125,6 +125,7 @@ p { font-size: 18px; line-height: 1.4; }
 .rules li { font-size: 17px; margin: 6px 0; line-height: 1.35; }
 
 /* ---------- Dado 3D ---------- */
+.dice-pair { display: flex; justify-content: center; gap: 28px; }
 .die-wrap { pointer-events: none; perspective: 600px; width: 110px; height: 110px; margin: 18px auto; }
 .die { --s: 110px; width: var(--s); height: var(--s); position: relative; transform-style: preserve-3d;
   transition: transform 1.3s cubic-bezier(.2,.75,.25,1); }

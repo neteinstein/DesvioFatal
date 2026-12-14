@@ -7,7 +7,10 @@ export const LEASH = 6;
 
 // Poderes comprados com pontos ganhos nas perguntas
 export const POWERS = [
-  { id: 'map', cost: 3, name: 'Visão de Dédalo', desc: 'Vês o mapa do labirinto durante 1 segundo.' },
+  { id: 'map', cost: 2, name: 'Visão de Dédalo', desc: 'Vês o mapa do labirinto, com o Minotauro, durante 3 segundos.' },
+  { id: 'dice', cost: 3, name: 'Dados de Hermes', desc: 'Lanças um segundo dado e somas os passos desta vez.' },
+  { id: 'breach', cost: 4, name: 'Fúria de Héracles', desc: 'Rebentas a parede à tua frente (só se houver caminho do outro lado).' },
+  { id: 'freeze', cost: 3, name: 'Sopro de Bóreas', desc: 'Congelas o herói que estiver à tua frente, à vista: perde a próxima jogada.' },
   { id: 'move', cost: 4, name: 'Engano de Hermes', desc: 'O Minotauro é levado para outro sítio — sem saberes para onde.' },
   { id: 'walls', cost: 5, name: 'Ira de Poseidon', desc: 'Um terramoto muda as paredes do labirinto para todos os jogadores.' },
 ];
@@ -30,6 +33,10 @@ export class Game {
       facing: this.bestInitialFacing(board.starts[k]),
       alive: true,
       steps: 0,
+      doubled: false,
+      frozen: false,
+      correct: 0,
+      streak: 0,
     }));
     // ordem aleatória (Fisher–Yates)
     this.order = this.players.map((p) => p.id);
@@ -127,6 +134,22 @@ export class Game {
     return result;
   }
 
+  // Herói vivo mais próximo, à vista, na direção para onde o jogador olha
+  visibleTarget(p) {
+    const b = this.board;
+    let cell = p.cell;
+    for (let n = 0; ; n++) {
+      const t = this.players.find((o) => o !== p && o.alive && o.cell === cell);
+      if (t) return t;
+      if (!b.canMove(cell, p.facing)) return null;
+      cell = b.neighbor(cell, p.facing);
+      if (cell < 0) return null;
+    }
+  }
+
+  // Há parede à frente e uma casa do outro lado?
+  canBreach(p) { return !this.canMoveForward(p) && this.board.neighbor(p.cell, p.facing) >= 0; }
+
   canMoveForward(p) { return this.board.canMove(p.cell, p.facing); }
 
   // Move o jogador uma casa para a frente. Devolve o que aconteceu.
@@ -147,10 +170,16 @@ export class Game {
   usePower(p, powerId) {
     const power = POWERS.find((x) => x.id === powerId);
     if (!power || p.points < power.cost) return null;
+    if (powerId === 'breach' && !this.canBreach(p)) return null;
+    const target = powerId === 'freeze' ? this.visibleTarget(p) : null;
+    if (powerId === 'freeze' && !target) return null;
     p.points -= power.cost;
+    if (powerId === 'dice') p.doubled = true;
+    if (powerId === 'breach') this.board.carve(p.cell, p.facing);
     if (powerId === 'move') this.relocateMinotaur();
     if (powerId === 'walls') this.reshuffleWalls();
-    for (const o of this.players) if (o !== p && o.alive) o.news.push({ by: p.id, power: powerId });
+    if (target) { target.frozen = true; target.news.push({ by: p.id, power: 'freeze' }); this.lastTarget = target; }
+    else if (powerId !== 'dice') for (const o of this.players) if (o !== p && o.alive) o.news.push({ by: p.id, power: powerId });
     return power;
   }
 

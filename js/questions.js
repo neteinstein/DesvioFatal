@@ -160,6 +160,32 @@ const HISTORIA = [
   [12, 'Que tratado de 1992 criou a União Europeia?', 'Tratado de Maastricht', 'Tratado de Roma', 'Tratado de Lisboa', 'Tratado de Nice'],
   [12, 'Que tratado de 1957 criou a Comunidade Económica Europeia?', 'Tratado de Roma', 'Tratado de Maastricht', 'Tratado de Lisboa', 'Tratado de Versalhes'],
   [12, 'Quem foi o primeiro Presidente da República eleito por sufrágio universal depois do 25 de Abril, em 1976?', 'Ramalho Eanes', 'Mário Soares', 'António de Spínola', 'Costa Gomes'],
+
+  // — mais perguntas —
+  [1, 'Em que país vivemos?', 'Portugal', 'Espanha', 'França', 'Brasil'],
+  [1, 'Que animal aparece no símbolo do Galo de Barcelos?', 'Um galo', 'Uma águia', 'Um touro', 'Um peixe'],
+  [2, 'Que rei mandou construir muitos castelos e é chamado "o Lavrador"?', 'D. Dinis', 'D. Sebastião', 'D. Pedro I', 'D. João II'],
+  [2, 'Em que cidade nasceu, segundo a tradição, Portugal como reino independente?', 'Guimarães', 'Faro', 'Viseu', 'Aveiro'],
+  [3, 'Que navegador português comandou a primeira expedição que chegou por mar à Índia?', 'Vasco da Gama', 'Pedro Álvares Cabral', 'Bartolomeu Dias', 'Gil Eanes'],
+  [3, 'Como se chama o mosteiro em Lisboa ligado aos Descobrimentos e a Vasco da Gama?', 'Mosteiro dos Jerónimos', 'Mosteiro da Batalha', 'Convento de Mafra', 'Sé de Braga'],
+  [4, 'Em que século foram os Descobrimentos portugueses?', 'Séculos XV e XVI', 'Século X', 'Século XIX', 'Século XX'],
+  [4, 'Que rei é conhecido como "o Venturoso"?', 'D. Manuel I', 'D. João I', 'D. Dinis', 'D. Pedro II'],
+  [5, 'Que civilização construiu as pirâmides do Egito?', 'Os egípcios', 'Os romanos', 'Os gregos', 'Os persas'],
+  [5, 'Como se chama o sistema de escrita dos antigos egípcios?', 'Hieróglifos', 'Cuneiforme', 'Alfabeto latino', 'Runas'],
+  [6, 'Que cidade grega foi famosa por inventar a democracia?', 'Atenas', 'Esparta', 'Tebas', 'Corinto'],
+  [6, 'Quem foi o primeiro imperador de Roma?', 'Augusto', 'Júlio César', 'Nero', 'Constantino'],
+  [7, 'Em que ano caiu o Império Romano do Ocidente?', '476', '1453', '800', '1066'],
+  [7, 'Que instituição dominava a vida medieval com castelos e camponeses ligados à terra?', 'O feudalismo', 'O capitalismo', 'O comunismo', 'A democracia'],
+  [8, 'Que invenção de Gutenberg, no século XV, difundiu o conhecimento na Europa?', 'A imprensa de tipos móveis', 'A pólvora', 'A bússola', 'O telescópio'],
+  [8, 'Que movimento cultural dos séculos XIV–XVI valorizou o Humanismo e a Antiguidade clássica?', 'O Renascimento', 'O Iluminismo', 'O Romantismo', 'O Barroco'],
+  [9, 'Em que ano começou a Revolução Francesa?', '1789', '1848', '1914', '1815'],
+  [9, 'Que guerra opôs os Aliados e as Potências Centrais entre 1914 e 1918?', 'A Primeira Guerra Mundial', 'A Guerra dos Cem Anos', 'A Guerra Fria', 'A Segunda Guerra Mundial'],
+  [10, 'Que regime governou Portugal entre 1933 e 1974?', 'O Estado Novo', 'A Primeira República', 'A Monarquia Constitucional', 'A Regeneração'],
+  [10, 'Que tratado pôs fim à Primeira Guerra Mundial, em 1919?', 'Tratado de Versalhes', 'Tratado de Tordesilhas', 'Tratado de Utreque', 'Tratado de Viena'],
+  [11, 'Que acontecimento de 1989 simbolizou o fim da divisão da Europa na Guerra Fria?', 'A queda do Muro de Berlim', 'A Revolução de Outubro', 'O desembarque na Normandia', 'A crise dos mísseis de Cuba'],
+  [11, 'Quem foi o líder da União Soviética que lançou a Perestroika e a Glasnost?', 'Mikhail Gorbachev', 'Estaline', 'Lenine', 'Brejnev'],
+  [12, 'Em que ano ocorreu o Pacto Molotov–Ribbentrop entre a Alemanha nazi e a URSS?', '1939', '1914', '1945', '1929'],
+  [12, 'Que plano norte-americano ajudou a reconstruir a Europa Ocidental após 1945?', 'O Plano Marshall', 'O Plano Schlieffen', 'A Doutrina Monroe', 'O New Deal'],
 ];
 
 const CIENCIAS = [
@@ -236,6 +262,32 @@ const CIENCIAS = [
   [12, 'Qual é o valor aproximado da velocidade da luz no vazio?', '300 000 km/s', '340 m/s', '30 000 km/s', '3 000 000 km/s'],
   [12, 'Que cientista formulou a equação E = mc²?', 'Albert Einstein', 'Isaac Newton', 'Niels Bohr', 'Max Planck'],
   [12, 'Numa ligação covalente, os átomos partilham:', 'Eletrões', 'Protões', 'Neutrões', 'Núcleos'],
+
+  // — mais perguntas —
+  [1, 'De que cor são normalmente as folhas das árvores na primavera?', 'Verdes', 'Azuis', 'Roxas', 'Pretas'],
+  [1, 'Quantos sentidos tem o ser humano?', '5', '2', '3', '10'],
+  [2, 'Qual destes animais é um mamífero?', 'O golfinho', 'O tubarão', 'A truta', 'O polvo'],
+  [2, 'De que precisam as plantas para crescer?', 'Luz, água e ar', 'Só de açúcar', 'Só de gelo', 'Só de sombra'],
+  [3, 'Em que estado está a água no gelo?', 'Sólido', 'Líquido', 'Gasoso', 'Plasma'],
+  [3, 'Que planeta é conhecido como o planeta vermelho?', 'Marte', 'Vénus', 'Júpiter', 'Mercúrio'],
+  [4, 'Qual destes é um órgão que bombeia o sangue?', 'O coração', 'O pulmão', 'O estômago', 'O rim'],
+  [4, 'Que estação do ano é a mais quente no hemisfério norte?', 'O verão', 'O inverno', 'O outono', 'A primavera'],
+  [5, 'Como se chama a mudança do estado líquido para o gasoso?', 'Evaporação', 'Solidificação', 'Fusão', 'Condensação'],
+  [5, 'Que gás as plantas absorvem para fazer a fotossíntese?', 'Dióxido de carbono', 'Oxigénio', 'Azoto', 'Hélio'],
+  [6, 'Qual é o menor osso do corpo humano?', 'O estribo, no ouvido', 'O fémur', 'O rádio', 'A rótula'],
+  [6, 'Que camada da Terra fica entre a crosta e o núcleo?', 'O manto', 'A atmosfera', 'A hidrosfera', 'A litosfera'],
+  [7, 'Qual é o símbolo químico do sódio?', 'Na', 'S', 'So', 'Sd'],
+  [7, 'Quantos cromossomas tem uma célula humana normal?', '46', '23', '48', '44'],
+  [8, 'Qual é a fórmula química da água?', 'H2O', 'CO2', 'O2', 'NaCl'],
+  [8, 'Qual é a unidade SI de força?', 'O newton', 'O joule', 'O watt', 'O pascal'],
+  [9, 'Que lei diz que a força é igual à massa vezes a aceleração?', 'Segunda lei de Newton', 'Lei de Ohm', 'Lei de Hooke', 'Primeira lei de Newton'],
+  [9, 'Que partícula do átomo tem carga elétrica negativa?', 'O eletrão', 'O protão', 'O neutrão', 'O fotão'],
+  [10, 'Qual é o pH de uma solução neutra a 25 °C?', '7', '0', '14', '1'],
+  [10, 'Que organelo da célula é responsável pela respiração celular?', 'A mitocôndria', 'O ribossoma', 'O núcleo', 'O lisossoma'],
+  [11, 'Que molécula transporta a informação genética na maioria dos seres vivos?', 'O ADN', 'A glicose', 'A hemoglobina', 'A insulina'],
+  [11, 'Qual é o valor aproximado da velocidade da luz no vácuo?', '300 000 km/s', '3000 km/s', '30 000 km/s', '3 000 000 km/s'],
+  [12, 'Que princípio diz que não se pode conhecer ao mesmo tempo a posição e o momento de uma partícula com precisão total?', 'Princípio da Incerteza de Heisenberg', 'Princípio de Pauli', 'Princípio de Arquimedes', 'Princípio de Le Chatelier'],
+  [12, 'Que tipo de reação liberta energia para o meio?', 'Exotérmica', 'Endotérmica', 'Isotérmica', 'Catalítica'],
 ];
 
 const FILOSOFIA = [
@@ -263,6 +315,14 @@ const FILOSOFIA = [
   [12, 'Para o existencialismo de Sartre, a existência precede a:', 'Essência', 'Razão', 'Liberdade', 'Morte'],
   [12, 'Que filósofo, de família judaica portuguesa, escreveu a Ética no século XVII?', 'Espinosa', 'Descartes', 'Leibniz', 'Pascal'],
   [12, 'Que ramo da filosofia estuda o belo e a arte?', 'Estética', 'Ética', 'Lógica', 'Metafísica'],
+
+  // — mais perguntas —
+  [10, 'Quem é considerado o pai da filosofia ocidental com o método de perguntas e respostas?', 'Sócrates', 'Aristóteles', 'Descartes', 'Hume'],
+  [10, 'Que filósofo grego fundou a Academia, em Atenas?', 'Platão', 'Epicuro', 'Zenão', 'Tales'],
+  [11, 'Quem escreveu a "Crítica da Razão Pura"?', 'Kant', 'Hegel', 'Locke', 'Hume'],
+  [11, 'Que frase é atribuída a Descartes?', 'Penso, logo existo', 'Só sei que nada sei', 'O homem é a medida de todas as coisas', 'Deus está morto'],
+  [12, 'Que filósofo defendeu o "contrato social" na obra com esse nome, em 1762?', 'Rousseau', 'Hobbes', 'Locke', 'Marx'],
+  [12, 'Para Aristóteles, o ser humano é por natureza um animal:', 'Político', 'Solitário', 'Racional e imortal', 'Divino'],
 ];
 
 export const SUBJECTS = { historia: 'História', ciencias: 'Ciências', filosofia: 'Filosofia' };
