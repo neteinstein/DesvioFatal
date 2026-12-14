@@ -26,7 +26,12 @@ let lastMinoRoll = null;
 // ---------- Persistência leve (nomes e escolhas) ----------
 function loadConfig() {
   const def = { count: 4, compass: true, sound: true, music: true, players: [] };
-  try { return { ...def, ...JSON.parse(localStorage.getItem('desviofatal') || '{}') }; } catch { return def; }
+  try {
+    const c = { ...def, ...JSON.parse(localStorage.getItem('desviofatal') || '{}') };
+    // A idade não se guarda entre sessões: cada jogador volta a começar nos 12 anos
+    c.players = (c.players || []).map((p) => ({ ...p, age: 12 }));
+    return c;
+  } catch { return def; }
 }
 function saveConfig() {
   try { localStorage.setItem('desviofatal', JSON.stringify(config)); } catch { /* sem armazenamento */ }
