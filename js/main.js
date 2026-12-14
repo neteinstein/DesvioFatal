@@ -127,7 +127,7 @@ function rulesScreen(back) {
         <li>A ordem de jogo é sorteada no início.</li>
         <li>Cada ronda começa com o <b>Minotauro</b>: lança <b>dois dados negros</b> e move-se na escuridão. Vês o resultado, mas não vês por onde anda.</li>
         <li>O Minotauro vai sempre na direção do herói mais próximo, mas nunca se afasta mais de ${LEASH} casas do centro.</li>
-        <li>Na tua vez lanças o dado e avanças até esse número de casas, <b>uma de cada vez</b>, em primeira pessoa. Não podes atravessar paredes. Rodar para olhar em volta e para trás é grátis. Podes terminar a vez mais cedo.</li>
+        <li>Na tua vez lanças o dado e avanças até esse número de casas, <b>uma de cada vez</b>, em primeira pessoa. Não podes atravessar paredes. Rodar para olhar em volta e para trás é grátis. Podes terminar a vez mais cedo; depois do último passo tens no máximo <b>5 segundos</b> até a vez passar.</li>
         <li>Quem <b>tocar no Minotauro</b> — entrando na casa dele ou sendo apanhado — perde. Se todos forem apanhados, ganha o Minotauro.</li>
         <li>No início de cada vez, o herói pode responder a uma <b>pergunta</b> (até 3 seguidas, enquanto acertar; ficam mais difíceis quanto mais acertar) de História ou Ciências (e Filosofia a partir do 10.º ano), do seu ano de escolaridade (1.º ao 12.º, calculado pela idade), ou passar. Se acertar, ganha <b>1 ponto</b>. Quem tem <b>${NO_QUESTIONS_AGE} anos ou menos</b> não tem perguntas: joga só com o labirinto.</li>
         <li><b>Poderes</b> (os pontos são gastos ao usar): ⭐2 <i>Visão de Dédalo</i> — ver o mapa (e o Minotauro) durante 3 segundos; ⭐3 <i>Dados de Hermes</i> — lançar um segundo dado e somar os passos; ⭐3 <i>Sopro de Bóreas</i> — congelar o herói que estiver à vista à tua frente (perde a próxima jogada); ⭐4 <i>Fúria de Héracles</i> — rebentar a parede à frente (se houver caminho do outro lado); ⭐4 <i>Engano de Hermes</i> — o Minotauro muda de sítio, sem se saber para onde; ⭐5 <i>Ira de Poseidon</i> — as paredes do labirinto mudam para todos.</li>
@@ -755,6 +755,8 @@ async function extraDie(p) {
   await animateDie(holder, v);
   p.steps += v;
   rolledTotal += v;
+  stopEndTimer();
+  setAction('Terminar vez', endTurn);
   renderSteps(p, rolledTotal);
   toast(`Segundo dado: ${v}! Ficas com ${p.steps} ${p.steps === 1 ? 'passo' : 'passos'}.`, 1800);
   await sleep(700);
@@ -796,17 +798,42 @@ async function forward() {
   if (res.won) return victory(p);
   checkMinotaurNearby(p);
   updateControls();
-  if (p.steps === 0) toast('Sem passos. Olha em volta e termina a vez.', 1800);
+  if (p.steps === 0) {
+    toast('Sem passos. Tens 5 segundos para olhar em volta.', 2400);
+    startEndTimer();
+  }
+}
+
+// Depois do último passo há no máximo 5 segundos até a vez passar
+const END_SECONDS = 5;
+let endTimer = 0;
+function stopEndTimer() {
+  clearInterval(endTimer);
+  endTimer = 0;
+}
+function startEndTimer() {
+  stopEndTimer();
+  let left = END_SECONDS;
+  const label = () => setAction(`Terminar vez (${left})`, endTurn);
+  label();
+  endTimer = setInterval(() => {
+    if (phase !== 'move') return stopEndTimer();
+    if (busy || !screen.hidden) return; // pausa enquanto há ecrãs ou animações
+    left--;
+    if (left <= 0) { stopEndTimer(); endTurn(); } else label();
+  }, 1000);
 }
 
 function endTurn() {
   if (busy || phase !== 'move') return;
+  stopEndTimer();
   sfx.heartbeat(false);
   phase = 'pass';
   nextPlayer();
 }
 
 async function playerCaught(p) {
+  stopEndTimer();
   phase = 'over-turn';
   sfx.heartbeat(false);
   updateControls();
@@ -842,6 +869,7 @@ function minotaurWins() {
 }
 
 async function victory(p) {
+  stopEndTimer();
   phase = 'over';
   sfx.heartbeat(false);
   sfx.fanfare();
