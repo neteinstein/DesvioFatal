@@ -26,7 +26,12 @@ let lastMinoRoll = null;
 // ---------- Persistência leve (nomes e escolhas) ----------
 function loadConfig() {
   const def = { count: 4, compass: true, sound: true, music: true, players: [] };
-  try { return { ...def, ...JSON.parse(localStorage.getItem('desviofatal') || '{}') }; } catch { return def; }
+  try {
+    const c = { ...def, ...JSON.parse(localStorage.getItem('desviofatal') || '{}') };
+    // A idade não se guarda entre sessões: cada jogador volta a começar nos 12 anos
+    c.players = (c.players || []).map((p) => ({ ...p, age: 12 }));
+    return c;
+  } catch { return def; }
 }
 function saveConfig() {
   try { localStorage.setItem('desviofatal', JSON.stringify(config)); } catch { /* sem armazenamento */ }
@@ -127,10 +132,10 @@ function rulesScreen(back) {
         <li>A ordem de jogo é sorteada no início.</li>
         <li>Cada ronda começa com o <b>Minotauro</b>: lança <b>dois dados negros</b> e move-se na escuridão. Vês o resultado, mas não vês por onde anda.</li>
         <li>O Minotauro vai sempre na direção do herói mais próximo, mas nunca se afasta mais de ${LEASH} casas do centro.</li>
-        <li>Na tua vez lanças o dado e avanças até esse número de casas, <b>uma de cada vez</b>, em primeira pessoa. Não podes atravessar paredes. Rodar para olhar em volta e para trás é grátis. Podes terminar a vez mais cedo.</li>
+        <li>Na tua vez lanças o dado e avanças até esse número de casas, <b>uma de cada vez</b>, em primeira pessoa. Não podes atravessar paredes. Rodar para olhar em volta e para trás é grátis. Podes terminar a vez mais cedo; depois do último passo tens no máximo <b>5 segundos</b> até a vez passar.</li>
         <li>Quem <b>tocar no Minotauro</b> — entrando na casa dele ou sendo apanhado — perde. Se todos forem apanhados, ganha o Minotauro.</li>
-        <li>No início de cada vez, o herói pode responder a uma <b>pergunta</b> (até 3 seguidas, enquanto acertar; ficam mais difíceis quanto mais acertar) de História ou Ciências (e Filosofia a partir do 10.º ano), do seu ano de escolaridade (1.º ao 12.º, calculado pela idade), ou passar. Se acertar, ganha <b>1 ponto</b>. Quem tem <b>${NO_QUESTIONS_AGE} anos ou menos</b> não tem perguntas: joga só com o labirinto.</li>
-        <li><b>Poderes</b> (os pontos são gastos ao usar): ⭐2 <i>Visão de Dédalo</i> — ver o mapa (e o Minotauro) durante 3 segundos; ⭐3 <i>Dados de Hermes</i> — lançar um segundo dado e somar os passos; ⭐3 <i>Sopro de Bóreas</i> — congelar o herói que estiver à vista à tua frente (perde a próxima jogada); ⭐4 <i>Fúria de Héracles</i> — rebentar a parede à frente (se houver caminho do outro lado); ⭐4 <i>Engano de Hermes</i> — o Minotauro muda de sítio, sem se saber para onde; ⭐5 <i>Ira de Poseidon</i> — as paredes do labirinto mudam para todos.</li>
+        <li>No início de cada vez, o herói pode responder a uma <b>pergunta</b> (até 3 seguidas, enquanto acertar; ficam mais difíceis quanto mais acertar) de História ou Ciências (e Filosofia a partir do 10.º ano), do seu ano de escolaridade (1.º ao 12.º, calculado pela idade), ou passar. Se acertar, ganha <b>1 ponto</b>. Quem tem <b>${NO_QUESTIONS_AGE} anos ou menos</b> responde a perguntas de matemática simples. <b>Quem acerta joga esse turno com 2 dados.</b></li>
+        <li><b>Poderes</b> (os pontos são gastos ao usar): ⭐2 <i>Visão de Dédalo</i> — ver o mapa (e o Minotauro) durante 3 segundos; ⭐3 <i>Sopro de Bóreas</i> — congelar o herói que estiver à vista à tua frente (perde a próxima jogada); ⭐4 <i>Fúria de Héracles</i> — rebentar a parede à frente (se houver caminho do outro lado); ⭐4 <i>Engano de Hermes</i> — o Minotauro muda de sítio, sem se saber para onde; ⭐5 <i>Ira de Poseidon</i> — as paredes do labirinto mudam para todos.</li>
         <li>Cada herói deixa no chão o seu <b>fio de Ariadne</b> colorido. O feixe dourado no céu marca o centro.</li>
         <li><b>Controlos:</b> setas no ecrã, ou no teclado: ← → rodar, ↑ avançar, ↓ olhar para trás, Espaço para terminar a vez, P para os poderes.</li>
       </ul>
@@ -150,12 +155,13 @@ function defaultFor(p) {
   return { name: cur?.name || `Jogador ${p + 1}`, age: cur?.age ?? 12, charId: ch.id, color };
 }
 
-// Até aos 6 anos não há perguntas (nem pontos e poderes): joga-se só com o labirinto
+// Até aos 6 anos as perguntas são de matemática simples
 const NO_QUESTIONS_AGE = 6;
-const playsQuiz = (p) => p.age > NO_QUESTIONS_AGE;
+const playsQuiz = () => true;
+const isYoung = (p) => p.age <= NO_QUESTIONS_AGE; // perguntas de matemática simples
 
 function gradeLabel(age) {
-  if (age <= NO_QUESTIONS_AGE) return 'Sem perguntas: joga só com o labirinto';
+  if (age <= NO_QUESTIONS_AGE) return 'Perguntas de matemática simples';
   const g = gradeForAge(age);
   return `Perguntas do ${g}.º ano${age >= 18 ? ' (adulto)' : ''}: História, Ciências${g >= 10 ? ' e Filosofia' : ''}`;
 }
@@ -241,7 +247,7 @@ function orderScreen() {
       <p class="muted">${SHAPES[config.count]} de ${config.count} vértices · ${board.startDistances.map((d) => d).join(', ')} casas até ao centro</p>
       <ol class="order">${game.order.map((id, k) => {
         const p = game.players[id], c = charById(p.charId);
-        return `<li style="--c:${p.color}; animation-delay:${k * 0.35}s"><span class="n">${k + 1}</span><span class="ico">${ICONS[c.id]}</span><span><b>${esc(p.name)}</b><br><small>${c.name} · ${c.piece} · ${p.grade}.º ano</small></span></li>`;
+        return `<li style="--c:${p.color}; animation-delay:${k * 0.35}s"><span class="n">${k + 1}</span><span class="ico">${ICONS[c.id]}</span><span><b>${esc(p.name)}</b><br><small>${c.name} · ${c.piece} · ${isYoung(p) ? 'Matemática' : p.grade + '.º ano'}</small></span></li>`;
       }).join('')}</ol>
       <p class="muted">Cada ronda começa com os dois dados negros do Minotauro.</p>
       <div class="row"><button class="btn ghost" id="reroll">Sortear de novo</button><button class="btn" id="start">Entrar no Labirinto</button></div>
@@ -467,7 +473,7 @@ function beginTurn(p) {
   p.steps = 0;
   p.asked = false;
   p.streak = 0;
-  p.doubled = false;
+  p.twoDice = false;
   document.documentElement.style.setProperty('--pc', p.color);
   world.layoutPieces(game.players, p.id);
   world.setMinotaur(game.minotaur.cell, game.minotaur.facing);
@@ -483,9 +489,8 @@ function beginTurn(p) {
   setAction('', null);
   updateControls();
   renderPoints(p);
-  $('#btnPowers').hidden = !playsQuiz(p);
-  if (playsQuiz(p)) questionScreen(p);
-  else startMoving(p);
+  $('#btnPowers').hidden = false;
+  questionScreen(p);
 }
 
 // Depois da pergunta (ou sem ela): o jogador lança o dado
@@ -500,7 +505,9 @@ function startMoving(p) {
 function questionScreen(p) {
   p.asked = true;
   // dificuldade sobe um ano por cada 2 respostas certas (máx. +3)
-  const q = pickQuestion(Math.min(12, p.grade + Math.min(3, Math.floor(p.correct / 2))), game.usedQuestions);
+  const q = isYoung(p)
+    ? pickQuestion(1 + Math.min(2, Math.floor(p.correct / 2)), game.usedQuestions, Math.random, 'matematica')
+    : pickQuestion(Math.min(12, p.grade + Math.min(3, Math.floor(p.correct / 2))), game.usedQuestions);
   const resumeTurn = () => {
     hideScreen();
     if (phase === 'question') phase = 'preroll';
@@ -509,7 +516,7 @@ function questionScreen(p) {
   phase = 'question';
   show(`
     <div class="panel quiz" style="--c:${p.color}">
-      <div class="progress">PERGUNTA DE ${SUBJECTS[q.subject].toUpperCase()} · ${q.grade}.º ANO</div>
+      <div class="progress">PERGUNTA DE ${SUBJECTS[q.subject].toUpperCase()} · ${q.subject === 'matematica' ? 'NÍVEL ' + q.grade : q.grade + '.º ANO'}</div>
       <p class="muted">Acerta e ganha 1 ponto. ⭐ Tens ${p.points} ${p.points === 1 ? 'ponto' : 'pontos'}.</p>
       <h2 class="q">${esc(q.q)}</h2>
       <div class="opts">${q.options.map((o, k) => `<button class="opt" data-k="${k}">${esc(o)}</button>`).join('')}</div>
@@ -524,11 +531,11 @@ function questionScreen(p) {
       if (q.options[+x.dataset.k] === q.answer) x.classList.add('right');
     });
     if (!right) b.classList.add('wrong');
-    if (right) { p.points++; p.correct++; p.streak++; sfx.chime(); }
+    if (right) { p.points++; p.correct++; p.streak++; p.twoDice = true; sfx.chime(); }
     else { p.streak = 3; sfx.buzz(); }
     renderPoints(p);
     $('#verdict').innerHTML = right
-      ? `Certo! +1 ponto. Tens agora <b>⭐ ${p.points}</b>.`
+      ? `Certo! +1 ponto (⭐ ${p.points}) e jogas com <b>2 dados</b> 🎲🎲`
       : `Errado. A resposta certa era <b>${esc(q.answer)}</b>.`;
     const row = screen.querySelector('.row');
     const more = right && p.streak < 3;
@@ -560,14 +567,14 @@ function checkMinotaurNearby(p, quiet = false) {
 // ---------- Pontos e poderes ----------
 function renderPoints(p) {
   $('#pts').textContent = `⭐ ${p.points}`;
-  const can = POWERS.some((x) => p.points >= x.cost && !(x.id === 'dice' && p.doubled) && !(x.id === 'breach' && !game.canBreach(p)));
+  const can = POWERS.some((x) => p.points >= x.cost && !(x.id === 'breach' && !game.canBreach(p)));
   $('#btnPowers').classList.toggle('ready', can);
   renderRoster(p);
 }
 
 function powersScreen() {
   const p = game?.current;
-  if (!p || busy || !playsQuiz(p) || !['preroll', 'move'].includes(phase)) return;
+  if (!p || busy || !['preroll', 'move'].includes(phase)) return;
   const prev = phase;
   phase = 'paused';
   show(`
@@ -576,7 +583,7 @@ function powersScreen() {
       <h2>⭐ ${p.points} ${p.points === 1 ? 'ponto' : 'pontos'}</h2>
       <p class="muted">Ganha pontos a acertar nas perguntas. Os pontos são gastos quando usas o poder.</p>
       <div class="powers">${POWERS.map((w) => `
-        <button class="power" data-id="${w.id}" ${p.points < w.cost || (w.id === 'dice' && (p.doubled || prev !== 'move')) || (w.id === 'breach' && !game.canBreach(p)) || (w.id === 'freeze' && !game.visibleTarget(p)) ? 'disabled' : ''}>
+        <button class="power" data-id="${w.id}" ${p.points < w.cost || (w.id === 'breach' && !game.canBreach(p)) || (w.id === 'freeze' && !game.visibleTarget(p)) ? 'disabled' : ''}>
           <span class="cost">⭐ ${w.cost}</span>
           <span><b>${w.name}</b><small>${w.desc}</small></span>
         </button>`).join('')}</div>
@@ -597,7 +604,6 @@ function powersScreen() {
       flash('gold');
       toast(`❄️ Congelaste ${game.lastTarget.name}! Perde a próxima jogada.`, 2600);
     }
-    if (power.id === 'dice') await extraDie(p);
     if (power.id === 'breach') {
       sfx.quake();
       world.buildWalls(game.board);
@@ -730,35 +736,22 @@ async function rollForPlayer() {
   const p = game.current;
   setAction('', null);
   const holder = $('#hudDie');
-  holder.innerHTML = dieHTML(false);
+  const dice = p.twoDice ? [game.rollDie(), game.rollDie()] : [game.rollDie()];
+  holder.className = 'hud-die dice-pair';
+  holder.innerHTML = dice.map(() => dieHTML(false)).join('');
   holder.hidden = false;
-  const v = game.rollDie();
-  await animateDie(holder, v);
+  const v = dice.reduce((a, b) => a + b, 0);
+  await animateDie(holder, dice);
   p.steps = v;
   rolledTotal = v;
   renderSteps(p, v);
-  toast(`Tiraste ${v}! Avança até ${v} ${v === 1 ? 'casa' : 'casas'}.`, 1600);
+  toast(`Tiraste ${dice.join(' + ')}${dice.length > 1 ? ' = ' + v : ''}! Avança até ${v} ${v === 1 ? 'casa' : 'casas'}.`, 1600);
   await sleep(700);
   holder.hidden = true;
   phase = 'move';
   busy = false;
   setAction('Terminar vez', endTurn);
   updateControls();
-}
-
-// Poder "Dados de Hermes": segundo dado, somado aos passos
-async function extraDie(p) {
-  const holder = $('#hudDie');
-  holder.innerHTML = dieHTML(false);
-  holder.hidden = false;
-  const v = game.rollDie();
-  await animateDie(holder, v);
-  p.steps += v;
-  rolledTotal += v;
-  renderSteps(p, rolledTotal);
-  toast(`Segundo dado: ${v}! Ficas com ${p.steps} ${p.steps === 1 ? 'passo' : 'passos'}.`, 1800);
-  await sleep(700);
-  holder.hidden = true;
 }
 
 function updateControls() {
@@ -796,17 +789,42 @@ async function forward() {
   if (res.won) return victory(p);
   checkMinotaurNearby(p);
   updateControls();
-  if (p.steps === 0) toast('Sem passos. Olha em volta e termina a vez.', 1800);
+  if (p.steps === 0) {
+    toast('Sem passos. Tens 5 segundos para olhar em volta.', 2400);
+    startEndTimer();
+  }
+}
+
+// Depois do último passo há no máximo 5 segundos até a vez passar
+const END_SECONDS = 5;
+let endTimer = 0;
+function stopEndTimer() {
+  clearInterval(endTimer);
+  endTimer = 0;
+}
+function startEndTimer() {
+  stopEndTimer();
+  let left = END_SECONDS;
+  const label = () => setAction(`Terminar vez (${left})`, endTurn);
+  label();
+  endTimer = setInterval(() => {
+    if (phase !== 'move') return stopEndTimer();
+    if (busy || !screen.hidden) return; // pausa enquanto há ecrãs ou animações
+    left--;
+    if (left <= 0) { stopEndTimer(); endTurn(); } else label();
+  }, 1000);
 }
 
 function endTurn() {
   if (busy || phase !== 'move') return;
+  stopEndTimer();
   sfx.heartbeat(false);
   phase = 'pass';
   nextPlayer();
 }
 
 async function playerCaught(p) {
+  stopEndTimer();
   phase = 'over-turn';
   sfx.heartbeat(false);
   updateControls();
@@ -842,6 +860,7 @@ function minotaurWins() {
 }
 
 async function victory(p) {
+  stopEndTimer();
   phase = 'over';
   sfx.heartbeat(false);
   sfx.fanfare();

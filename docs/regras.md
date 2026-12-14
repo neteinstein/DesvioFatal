@@ -9,20 +9,19 @@ Jogo de tabuleiro virtual, em 3D e na primeira pessoa, passado na Grécia Antiga
 - Antes do jogo, cada jogador escolhe o nome, a personagem e a cor da peça. A ordem de jogo é sorteada.
 - **Cada ronda começa com o Minotauro**: lança dois dados negros e move-se às escuras. Vê-se o resultado do dado, mas não o tabuleiro dele.
 - O Minotauro vai sempre na direção do herói mais próximo, mas nunca se afasta mais de 12 casas do centro.
-- Na sua vez, cada herói lança o dado e avança até esse número de casas, uma de cada vez, em primeira pessoa. Não se atravessam paredes. Rodar para olhar em volta e para trás é livre. Pode terminar-se a vez mais cedo.
+- Na sua vez, cada herói lança o dado e avança até esse número de casas, uma de cada vez, em primeira pessoa. Não se atravessam paredes. Rodar para olhar em volta e para trás é livre. Pode terminar-se a vez mais cedo; depois do último passo há no máximo **5 segundos** até a vez passar.
 - Quem **tocar no Minotauro** (entrar na casa dele, ou ser apanhado) perde. Se todos forem apanhados, ganha o Minotauro.
 - **Ganha o primeiro herói a chegar ao centro** (o altar dourado).
 
 ### Perguntas e poderes
 
-- Na escolha do herói, cada jogador indica a sua **idade**. As perguntas são do ano de escolaridade correspondente (6 anos → 1.º ano … 17 anos ou mais → 12.º ano), com base no programa português: **História** (Estudo do Meio, HGP, História, História A), **Ciências** (Estudo do Meio, Ciências Naturais, Físico-Química, Biologia e Geologia) e, do 10.º ano em diante, **Filosofia**. A disciplina de cada pergunta é sorteada.
-- No início de cada vez, o herói pode **responder a uma pergunta ou passar**. Cada resposta certa vale **1 ponto** e permite responder a outra, até **3 seguidas** por vez (um erro termina a série). A dificuldade sobe um ano de escolaridade por cada 2 respostas certas do jogador (até +3).
+- Na escolha do herói, cada jogador indica a sua **idade**. As perguntas são do ano de escolaridade correspondente (6 anos → 1.º ano … 17 anos ou mais → 12.º ano), com base no programa português: **História** (Estudo do Meio, HGP, História, História A), **Ciências** (Estudo do Meio, Ciências Naturais, Físico-Química, Biologia e Geologia) e, do 10.º ano em diante, **Filosofia**. A disciplina de cada pergunta é sorteada. Quem tem **6 anos ou menos** responde a perguntas de **matemática simples** (3 níveis).
+- No início de cada vez, o herói pode **responder a uma pergunta ou passar**. Cada resposta certa vale **1 ponto** e faz o herói jogar **com 2 dados** nesse turno, e permite responder a outra, até **3 seguidas** por vez (um erro termina a série). A dificuldade sobe um ano de escolaridade por cada 2 respostas certas do jogador (até +3).
 - Os pontos compram poderes, e são descontados logo que o poder é usado:
 
 | Pontos | Poder | Efeito |
 |---|---|---|
 | ⭐ 2 | Visão de Dédalo | Vê o mapa do labirinto durante 3 segundos (com o Minotauro) |
-| ⭐ 3 | Dados de Hermes | Lança um segundo dado e soma os passos |
 | ⭐ 3 | Sopro de Bóreas | Congela o herói que estiver à vista, à tua frente: perde a próxima jogada |
 | ⭐ 4 | Fúria de Héracles | Rebenta a parede à tua frente (só se houver caminho do outro lado) |
 | ⭐ 4 | Engano de Hermes | O Minotauro é levado para outro sítio da sua zona, sem se saber para onde |
