@@ -554,8 +554,8 @@ function questionScreen(p) {
       : `Errado. A resposta certa era <b>${esc(q.answer)}</b>.`;
     const row = screen.querySelector('.row');
     const more = right && p.streak < 3;
-    row.innerHTML = (more ? `<button class="btn ghost" id="again">Outra pergunta (${p.streak + 1}/3)</button>` : '') + '<button class="btn" id="cont">Continuar</button>';
-    $('#cont').focus();
+    row.innerHTML = (more ? `<button class="btn" id="again">Outra pergunta (${p.streak + 1}/3)</button>` : '') + `<button class="btn${more ? ' ghost' : ''}" id="cont">${more ? 'Parar e jogar' : 'Continuar'}</button>`;
+    $(more ? '#again' : '#cont').focus();
     $('#cont').onclick = resumeTurn;
     if (more) $('#again').onclick = () => questionScreen(p);
   });
@@ -984,7 +984,7 @@ window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement) return;
   if (!screen.hidden) {
     if (e.key === 'Enter' || e.key === ' ') {
-      const b = screen.querySelector('#ready:not([disabled]), #cont:not([disabled])');
+      const b = screen.querySelector('#again:not([disabled]), #ready:not([disabled]), #cont:not([disabled])');
       if (b) { e.preventDefault(); b.click(); }
     }
     return;
