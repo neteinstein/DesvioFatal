@@ -210,7 +210,7 @@ p { font-size: 18px; line-height: 1.4; }
 }
 .toast.show { opacity: 1; }
 
-.hud-die { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); pointer-events: none !important; }
+.hud-die { position: fixed; z-index: 11; text-align: center; left: 50%; top: 42%; transform: translate(-50%, -50%); pointer-events: none !important; }
 .hud-die[hidden] { display: none; }
 
 .controls {
@@ -322,3 +322,5 @@ p { font-size: 18px; line-height: 1.4; }
 .legend i { width: 14px; height: 14px; border-radius: 50%; background: var(--c); border: 2px solid #fff; }
 .legend i.ring { background: transparent; border: 3px solid #ffd34d; }
 .legend i.mino { border-color: #ff3b1f; }
+
+.hud-die .die-result { margin-top: 18px; font-weight: 700; text-shadow: 0 2px 8px #000; }
