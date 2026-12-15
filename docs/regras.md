@@ -22,7 +22,7 @@ Jogo de tabuleiro virtual, em 3D e na primeira pessoa, passado na Grécia Antiga
 | Pontos | Poder | Efeito |
 |---|---|---|
 | ⭐ 2 | Salto de Ícaro | Ganhas **3 saltos** por cima das paredes para espreitar (botão 🦅 Saltar ou tecla J). Ficam guardados até os gastares |
-| ⭐ 2 | Visão de Dédalo | Vê o mapa do labirinto durante 5 segundos (com o Minotauro) |
+| ⭐ 4 | Visão de Dédalo | Vê o mapa do labirinto durante 5 segundos (com o Minotauro) |
 | ⭐ 3 | Sopro de Bóreas | Congela o herói que estiver à vista, à tua frente: perde a próxima jogada |
 | ⭐ 4 | Fúria de Héracles | Rebenta a parede à tua frente (só se houver caminho do outro lado) |
 | ⭐ 4 | Engano de Hermes | O Minotauro é levado para outro sítio da sua zona, sem se saber para onde |
