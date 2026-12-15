@@ -450,7 +450,7 @@ function nextPlayer() {
       <div class="big-ico">${ICONS[c.id]}</div>
       <h2>Vez de ${esc(p.name)}</h2>
       <p class="muted">${c.name}, ${c.title.toLowerCase()}</p>
-      <p>Passa o dispositivo a <b>${esc(p.name)}</b>.<br>Os dados negros do Minotauro somaram <b>${lastMinoRoll}</b>.</p>
+      <p>Passa o dispositivo a <b>${esc(p.name)}</b>.</p>
       ${newsHTML(p)}
       <button class="btn" id="ready">Estou pronto</button>
     </div>`, '');
@@ -755,7 +755,7 @@ function renderRoster(cur) {
   $('#roster').innerHTML = game.order.map((id) => {
     const p = game.players[id];
     return `<div class="${p.alive ? '' : 'dead'} ${p === cur ? 'now' : ''}" style="--c:${p.color}"><span class="ico">${ICONS[p.charId]}</span>${esc(p.name)} <span class="pt">⭐${p.points}</span></div>`;
-  }).join('') + `<div class="mino"><span class="ico">${MINOTAUR_ICON}</span>Minotauro · 🎲 ${lastMinoRoll ?? '–'}</div>`;
+  }).join('') + `<div class="mino"><span class="ico">${MINOTAUR_ICON}</span>Minotauro</div>`;
 }
 
 function renderSteps(p, total) {
