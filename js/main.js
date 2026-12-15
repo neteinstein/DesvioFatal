@@ -1,11 +1,12 @@
 // Desvio Fatal — interface, ecrãs e ciclo de jogo.
-import { generateBoard } from './maze.js';
+import { generateBoard, mulberry32 } from './maze.js';
 import { Game, LEASH, POWERS } from './game.js';
 import { pickQuestion, gradeForAge, SUBJECTS } from './questions.js';
 import { World } from './world.js';
 import { CHARACTERS, PALETTE, COLOR_NAMES, ICONS, MINOTAUR_ICON } from './characters.js';
 import * as sfx from './audio.js';
 import { VERSION } from './version.js';
+import { initOnline } from './online.js';
 
 const $ = (s) => document.querySelector(s);
 const screen = $('#screen');
@@ -13,15 +14,24 @@ const hud = $('#hud');
 const world = new World($('#view'));
 const charById = (id) => CHARACTERS.find((c) => c.id === id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// SPEED 0: sem esperas nem animações (ao apanhar um jogo online a meio)
+// (?speed=0.2 acelera tudo, para os testes automáticos)
+const BASE_SPEED = Math.max(0.05, Math.min(1, +new URLSearchParams(location.search).get('speed') || 1));
+let SPEED = BASE_SPEED;
+world.speed = BASE_SPEED;
+const sleep = (ms) => (SPEED ? new Promise((r) => setTimeout(r, ms * SPEED)) : Promise.resolve());
 
-const SHAPES = { 2: 'Lente (dígono)', 3: 'Triângulo', 4: 'Quadrado', 5: 'Pentágono', 6: 'Hexágono', 7: 'Heptágono' };
+const SHAPES = { 1: 'Lente (dígono)', 2: 'Lente (dígono)', 3: 'Triângulo', 4: 'Quadrado', 5: 'Pentágono', 6: 'Hexágono', 7: 'Heptágono' };
 
 let config = loadConfig();
 let game = null;
-let phase = 'menu'; // menu | minotaur | pass | preroll | move | over
+let phase = 'menu'; // menu | intro | map | minotaur | pass | frozen | question | preroll | move | over-turn | over
 let busy = false;
 let lastMinoRoll = null;
+// Ecrã aberto por cima do jogo neste dispositivo ('menu' | 'powers'); não muda a fase do jogo
+let overlay = null;
+// Jogo online (js/online.js): { me, isHost, replaying, request(a), onTurn(n, h), rematch(), leave() }
+let net = null;
 
 // ---------- Persistência leve (nomes e escolhas) ----------
 function loadConfig() {
@@ -70,9 +80,10 @@ function hideScreen() { screen.hidden = true; screen.innerHTML = ''; }
 
 function shapeSVG(n, color = '#d4af37') {
   let pts;
-  if (n === 2) {
+  // 1 herói: a mesma lente, com um só ponto de partida (e o Minotauro no centro)
+  if (n <= 2) {
     return `<svg class="shape-preview" viewBox="-60 -60 120 120"><path d="M0 -50 Q 38 0 0 50 Q -38 0 0 -50Z" fill="rgba(212,175,55,.12)" stroke="${color}" stroke-width="3"/>
-      <circle cx="0" cy="-50" r="5" fill="${color}"/><circle cx="0" cy="50" r="5" fill="${color}"/><circle r="5" fill="#fff"/></svg>`;
+      <circle cx="0" cy="-50" r="5" fill="${color}"/>${n === 2 ? `<circle cx="0" cy="50" r="5" fill="${color}"/>` : ''}<circle r="${n === 1 ? 7 : 5}" fill="${n === 1 ? '#ff3b1f' : '#fff'}"/></svg>`;
   }
   pts = [];
   for (let k = 0; k < n; k++) {
@@ -85,6 +96,10 @@ function shapeSVG(n, color = '#d4af37') {
     <circle r="5" fill="#fff"/></svg>`;
 }
 
+const shapeName = (n) => (n === 1
+  ? 'Um só herói, sozinho contra o Minotauro'
+  : `Tabuleiro: ${SHAPES[n]} — ${n} vértices, um por herói`);
+
 function titleScreen() {
   phase = 'menu';
   hud.hidden = true;
@@ -96,13 +111,16 @@ function titleScreen() {
       <div class="subtitle">O Labirinto do Minotauro</div>
       <div class="meander"></div>
       <h3 style="margin-top:18px">Quantos heróis entram no labirinto?</h3>
-      <div class="count-picker">${[2, 3, 4, 5, 6, 7].map((n) => `<button data-n="${n}" class="${n === config.count ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <div class="count-picker">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<button data-n="${n}" class="${n === config.count ? 'on' : ''}">${n}</button>`).join('')}</div>
       <div id="shape">${shapeSVG(config.count)}</div>
-      <p class="muted" id="shapeName">Tabuleiro: ${SHAPES[config.count]} — ${config.count} vértices, um por herói</p>
+      <p class="muted" id="shapeName">${shapeName(config.count)}</p>
       <label class="toggle"><input type="checkbox" id="optCompass" ${config.compass ? 'checked' : ''}/> Bússola de Ariadne (aponta para o centro)</label>
       <div class="row" style="margin-top:12px">
-        <button class="btn" id="go">Escolher heróis</button>
+        <button class="btn" id="go">${config.count === 1 ? 'Escolher herói' : 'Escolher heróis'}</button>
         <button class="btn ghost" id="rules">Regras</button>
+      </div>
+      <div class="row">
+        <button class="btn ghost online-btn" id="online" ${online.available() ? '' : 'disabled title="Jogo online desligado"'}>🌐 Jogar online <small>(cada um no seu dispositivo)</small></button>
       </div>
       <p class="credits">Feito por Guilherme e <a href="https://pedrovicente.pt" target="_blank" rel="noopener">Pedro Vicente</a> · v${VERSION}</p>
     </div>`, 'title');
@@ -110,7 +128,8 @@ function titleScreen() {
     config.count = +b.dataset.n;
     screen.querySelectorAll('.count-picker button').forEach((x) => x.classList.toggle('on', x === b));
     $('#shape').innerHTML = shapeSVG(config.count);
-    $('#shapeName').textContent = `Tabuleiro: ${SHAPES[config.count]} — ${config.count} vértices, um por herói`;
+    $('#shapeName').textContent = shapeName(config.count);
+    $('#go').textContent = config.count === 1 ? 'Escolher herói' : 'Escolher heróis';
   });
   $('#optCompass').onchange = (e) => { config.compass = e.target.checked; saveConfig(); };
   $('#go').onclick = () => {
@@ -119,6 +138,7 @@ function titleScreen() {
     playerSetup(0);
   };
   $('#rules').onclick = () => rulesScreen(titleScreen);
+  $('#online').onclick = () => online.open();
 }
 
 function rulesScreen(back) {
@@ -128,7 +148,7 @@ function rulesScreen(back) {
       <div class="meander"></div>
       <ul>
         <li><b>Objetivo:</b> ser o primeiro herói a chegar ao centro do labirinto, onde brilha o altar dourado.</li>
-        <li>O tabuleiro é uma figura com tantos vértices quantos os jogadores (2 a 7). Cada herói começa num vértice, sempre a pelo menos <b>36 casas</b> do centro.</li>
+        <li>O tabuleiro é uma figura com tantos vértices quantos os jogadores (2 a 7; um herói sozinho joga numa lente, contra o Minotauro). Cada herói começa num vértice, sempre a pelo menos <b>18 casas</b> do centro.</li>
         <li>A ordem de jogo é sorteada no início.</li>
         <li>Cada ronda começa com o <b>Minotauro</b>: lança <b>dois dados negros</b> e move-se na escuridão. Vês o resultado e o Minotauro a andar.</li>
         <li>O Minotauro vai sempre na direção do herói mais próximo, mas nunca se afasta mais de ${LEASH} casas do centro.</li>
@@ -137,6 +157,7 @@ function rulesScreen(back) {
         <li>No início de cada vez, o herói pode responder a uma <b>pergunta</b> (até 3 seguidas, enquanto acertar; ficam mais difíceis quanto mais acertar) de História ou Ciências (e Filosofia a partir do 10.º ano), do seu ano de escolaridade (1.º ao 12.º, calculado pela idade), ou passar. Se acertar, ganha <b>1 ponto</b>. Quem tem <b>${NO_QUESTIONS_AGE} anos ou menos</b> responde a perguntas de matemática simples. <b>Quem acerta joga esse turno com 2 dados.</b></li>
         <li><b>Poderes</b> (os pontos são gastos ao usar): ⭐2 <i>Salto de Ícaro</i> — 3 saltos guardados para espreitar por cima das paredes; ⭐4 <i>Visão de Dédalo</i> — ver o mapa (e o Minotauro) durante 5 segundos; ⭐3 <i>Sopro de Bóreas</i> — congelar o herói que estiver à vista à tua frente (perde a próxima jogada); ⭐4 <i>Fúria de Héracles</i> — rebentar a parede à frente (se houver caminho do outro lado); ⭐4 <i>Engano de Hermes</i> — o Minotauro muda de sítio, sem se saber para onde; ⭐5 <i>Ira de Poseidon</i> — as paredes do labirinto mudam para todos.</li>
         <li>Cada herói deixa no chão o seu <b>fio de Ariadne</b> colorido. O feixe dourado no céu marca o centro.</li>
+        <li><b>Online:</b> em <i>Jogar online</i>, cria uma sala e partilha o código de 5 letras (ou o link). Cada jogador escolhe o seu herói no seu telemóvel ou computador e joga só a sua vez; os outros veem tudo em direto.</li>
         <li><b>Controlos:</b> setas no ecrã, ou no teclado: ← → rodar, ↑ avançar, ↓ olhar para trás, Espaço para terminar a vez, P para os poderes.</li>
       </ul>
       <div style="text-align:center"><button class="btn" id="back">Voltar</button></div>
@@ -174,7 +195,7 @@ function playerSetup(p) {
   const last = p === config.count - 1;
   show(`
     <div class="panel" style="--c:${pl.color}">
-      <div class="progress">HERÓI ${p + 1} DE ${config.count}</div>
+      <div class="progress">${config.count === 1 ? 'SOZINHO CONTRA O MINOTAURO' : `HERÓI ${p + 1} DE ${config.count}`}</div>
       <h2>Escolhe o teu herói</h2>
       <div class="field-row">
         <div class="field"><label>NOME DO JOGADOR</label><input type="text" id="pname" maxlength="16" value="${esc(pl.name)}" autocomplete="off"/></div>
@@ -198,7 +219,7 @@ function playerSetup(p) {
       </div>
       <div class="row" style="margin-top:14px">
         <button class="btn ghost" id="prev">${p === 0 ? 'Voltar' : 'Anterior'}</button>
-        <button class="btn" id="next">${last ? 'Sortear a ordem' : 'Seguinte'}</button>
+        <button class="btn" id="next">${last ? (config.count === 1 ? 'Continuar' : 'Sortear a ordem') : 'Seguinte'}</button>
       </div>
     </div>`);
   const refresh = () => {
@@ -236,24 +257,57 @@ function playerSetup(p) {
   };
 }
 
+// Um jogo novo: tabuleiro e dados a partir da mesma semente (online, todos os dispositivos usam a mesma)
+function newGame(players, seed, isOnline = false) {
+  // Um herói sozinho joga na lente de 2 vértices, a partir de um deles
+  const board = generateBoard(Math.max(2, players.length), seed);
+  const r = mulberry32(seed ^ 0x5bd1e995);
+  let calls = 0;
+  const rand = () => { calls++; return r(); };
+  const g = new Game(board, players, rand);
+  g.online = isOnline;
+  g.randCalls = () => calls;
+  return g;
+}
+
+const newSeed = () => (crypto.getRandomValues(new Uint32Array(1))[0]) >>> 0;
+
 function orderScreen() {
   const players = config.players.slice(0, config.count);
-  const board = generateBoard(config.count, (Math.random() * 2 ** 31) | 0);
-  game = new Game(board, players);
+  game = newGame(players, newSeed());
+  orderView();
+}
+
+function orderView() {
+  const board = game.board;
+  const n = game.players.length;
+  phase = 'order';
   show(`
     <div class="panel">
       <div class="progress">SORTEIO</div>
-      <h2>Ordem de jogo</h2>
-      <p class="muted">${SHAPES[config.count]} de ${config.count} vértices · ${board.startDistances.map((d) => d).join(', ')} casas até ao centro</p>
+      <h2>${n === 1 ? 'Pronto?' : 'Ordem de jogo'}</h2>
+      <p class="muted">${n === 1 ? 'Sozinho contra o Minotauro' : `${SHAPES[n]} de ${n} vértices`} · ${board.startDistances.slice(0, n).join(', ')} casas até ao centro</p>
       <ol class="order">${game.order.map((id, k) => {
         const p = game.players[id], c = charById(p.charId);
-        return `<li style="--c:${p.color}; animation-delay:${k * 0.35}s"><span class="n">${k + 1}</span><span class="ico">${ICONS[c.id]}</span><span><b>${esc(p.name)}</b><br><small>${c.name} · ${c.piece} · ${isYoung(p) ? 'Matemática' : p.grade + '.º ano'}</small></span></li>`;
+        const you = game.online && mine(p) ? ' <em>(tu)</em>' : '';
+        return `<li style="--c:${p.color}; animation-delay:${k * 0.35}s"><span class="n">${k + 1}</span><span class="ico">${ICONS[c.id]}</span><span><b>${esc(p.name)}</b>${you}<br><small>${c.name} · ${c.piece} · ${isYoung(p) ? 'Matemática' : p.grade + '.º ano'}</small></span></li>`;
       }).join('')}</ol>
       <p class="muted">Cada ronda começa com os dois dados negros do Minotauro.</p>
-      <div class="row"><button class="btn ghost" id="reroll">Sortear de novo</button><button class="btn" id="start">Entrar no Labirinto</button></div>
+      <div class="row">${game.online ? '' : `<button class="btn ghost" id="reroll">${n === 1 ? 'Outro labirinto' : 'Sortear de novo'}</button>`}<button class="btn" id="start">Entrar no Labirinto</button></div>
     </div>`);
-  $('#reroll').onclick = orderScreen;
+  if (!game.online) $('#reroll').onclick = orderScreen;
   $('#start').onclick = startGame;
+}
+
+// Online: o anfitrião começou um jogo (ou a desforra) com estes heróis e esta semente
+function startOnline(players, seed) {
+  stopEndTimer();
+  overlay = null;
+  busy = false;
+  inflight = 0;
+  game = newGame(players, seed, true);
+  if (net && net.replaying) return startGame();
+  orderView();
 }
 
 // ---------- Jogo ----------
@@ -266,6 +320,8 @@ function startGame() {
   for (const p of game.players) { world.addPlayerPiece(p.id, p.charId, p.color); world.setPieceName(p.id, p.name, p.color); }
   world.setMinotaur(game.minotaur.cell, game.minotaur.facing);
   lastMinoRoll = null;
+  // Online, quem volta a meio do jogo passa logo às jogadas
+  if (game.online && net && net.replaying) return startRound();
   introScreen();
 }
 
@@ -287,6 +343,7 @@ function introScreen() {
 }
 
 async function overviewMap() {
+  const g = game;
   phase = 'map';
   const size = Math.floor(Math.min(window.innerWidth * 0.94, window.innerHeight * 0.62, 640));
   show(`
@@ -305,6 +362,7 @@ async function overviewMap() {
     $('#count').textContent = k;
     await sleep(1000);
   }
+  if (game !== g) return;
   startRound();
 }
 
@@ -342,6 +400,7 @@ const MINO_LINES = [
 
 let minoPanel = '';
 async function startRound() {
+  const g = game;
   game.startRound();
   phase = 'minotaur';
   hud.hidden = true;
@@ -356,7 +415,7 @@ async function startRound() {
   sfx.heartbeat(false);
   sfx.gong();
   await sleep(1300);
-  if (phase !== 'minotaur' || !game) return;
+  if (phase !== 'minotaur' || game !== g) return;
   // Os dados rolam à vista de todos, tal como num jogador
   hideScreen();
   const holder = $('#hudDie');
@@ -367,8 +426,10 @@ async function startRound() {
   holder.innerHTML = `<div class="dice-pair">${dieHTML(true)}${dieHTML(true)}</div><div class="die-result" id="res">&nbsp;</div>`;
   holder.hidden = false;
   await animateDie(holder, dice);
+  if (game !== g) return;
   $('#res').textContent = `Minotauro: ${dice[0]} + ${dice[1]} = ${roll} ${roll === 1 ? 'casa' : 'casas'}`;
   await sleep(1100);
+  if (game !== g) return;
   holder.hidden = true;
   minoPanel = panelHtml('<p id="msg" style="min-height:2.8em"></p>');
   const startCell = game.minotaur.cell, startFacing = game.minotaur.facing;
@@ -376,6 +437,7 @@ async function startRound() {
   const res = game.minotaurTurn(roll);
   if (res.caught.length) {
     await minotaurChase(startCell, startFacing, res.path);
+    if (game !== g) return;
     if (screen.hidden) show(minoPanel);
     world.setMinotaur(game.minotaur.cell, game.minotaur.facing);
     sfx.roar();
@@ -385,13 +447,14 @@ async function startRound() {
     $('#msg').innerHTML = `💀 O Minotauro saiu das sombras e apanhou ${names}!`;
   } else {
     await minotaurWalk(startCell, startFacing, res.path);
+    if (game !== g) return;
     if (screen.hidden) show(minoPanel);
     world.setMinotaur(game.minotaur.cell, game.minotaur.facing);
     $('#msg').textContent = MINO_LINES[Math.floor(Math.random() * MINO_LINES.length)];
   }
   // Sem botões: dá tempo para ler e segue sozinho
   await sleep(res.caught.length ? 3200 : 2200);
-  if (phase !== 'minotaur' || !game) return;
+  if (phase !== 'minotaur' || game !== g) return;
   if (!game.alivePlayers().length) return minotaurWins();
   nextPlayer();
 }
@@ -439,27 +502,38 @@ async function minotaurChase(startCell, startFacing, path) {
 function nextPlayer() {
   const p = game.nextTurn();
   if (!p) return startRound();
+  game.turnNo++;
+  if (game.online && net) net.onTurn(game.turnNo, hashGame());
   if (p.frozen) return frozenTurn(p);
   phase = 'pass';
   hud.hidden = true;
+  document.body.classList.remove('spectating');
   const c = charById(p.charId);
   const alive = game.order.filter((id) => game.players[id].alive);
+  const me = mine(p);
+  const say = !game.online
+    ? (game.players.length === 1 ? '<p>O Minotauro já se mexeu. É a tua vez.</p>' : `<p>Passa o dispositivo a <b>${esc(p.name)}</b>.</p>`)
+    : me ? '<p><b>É a tua vez!</b></p>' : `<p class="muted">À espera de <b>${esc(p.name)}</b>…</p>`;
   show(`
     <div class="panel pass" style="--c:${p.color}">
       <div class="progress">RONDA ${game.round} · ${alive.indexOf(p.id) + 1}.º A JOGAR</div>
       <div class="big-ico">${ICONS[c.id]}</div>
       <h2>Vez de ${esc(p.name)}</h2>
       <p class="muted">${c.name}, ${c.title.toLowerCase()}</p>
-      <p>Passa o dispositivo a <b>${esc(p.name)}</b>.</p>
-      ${newsHTML(p)}
-      <button class="btn" id="ready">Estou pronto</button>
+      ${say}
+      ${newsHTML(p, me)}
+      ${me ? '<button class="btn" id="ready">Estou pronto</button>' : ''}
     </div>`, '');
-  $('#ready').focus();
-  $('#ready').onclick = () => beginTurn(p);
+  if (me) {
+    $('#ready').focus();
+    $('#ready').onclick = () => act({ type: 'ready', p: p.id });
+    if (game.online) sfx.chime();
+  }
 }
 
 // Herói congelado: perde esta jogada (segue sozinho)
 async function frozenTurn(p) {
+  const g = game;
   p.frozen = false;
   phase = 'frozen';
   hud.hidden = true;
@@ -469,16 +543,18 @@ async function frozenTurn(p) {
       <div class="progress">RONDA ${game.round}</div>
       <div class="big-ico">${ICONS[c.id]}</div>
       <h2>❄️ ${esc(p.name)} está congelado</h2>
-      ${newsHTML(p)}
+      ${newsHTML(p, mine(p))}
       <p>Perde esta jogada.</p>
     </div>`, '');
   sfx.magic();
   await sleep(2600);
-  if (phase !== 'frozen' || !game) return;
+  if (phase !== 'frozen' || game !== g) return;
   nextPlayer();
 }
 
-function newsHTML(p) {
+function newsHTML(p, me = true) {
+  // Online, as novidades só aparecem no dispositivo do próprio herói
+  if (!me) { p.news = []; return ''; }
   const lines = p.news.map((n) => {
     const who = game.players[n.by];
     const by = `<b style="color:${who.color}">${esc(who.name)}</b>`;
@@ -512,8 +588,12 @@ function beginTurn(p) {
   renderSteps(p, 0);
   setAction('', null);
   updateControls();
+  // Online, quem não está a jogar vê o que o herói da vez vê, sem comandos
+  const watching = game.online && !mine(p);
+  document.body.classList.toggle('spectating', watching);
+  $('#watching').innerHTML = watching ? `A ver <b style="color:${p.color}">${esc(p.name)}</b> a jogar` : '';
   renderPoints(p);
-  $('#btnPowers').hidden = false;
+  $('#btnPowers').hidden = watching;
   questionScreen(p);
 }
 
@@ -526,49 +606,71 @@ function startMoving(p) {
 }
 
 // ---------- Perguntas de História ----------
+// A pergunta em curso: { p, q, answered, more }
+let quiz = null;
+
 function questionScreen(p) {
   p.asked = true;
   // dificuldade sobe um ano por cada 2 respostas certas (máx. +3)
+  // As perguntas saem dos dados do jogo: online, todos os dispositivos veem a mesma
   const q = isYoung(p)
-    ? pickQuestion(1 + Math.min(2, Math.floor(p.correct / 2)), game.usedQuestions, Math.random, 'matematica')
-    : pickQuestion(Math.min(12, p.grade + Math.min(3, Math.floor(p.correct / 2))), game.usedQuestions);
-  const resumeTurn = () => {
-    hideScreen();
-    if (phase === 'question') phase = 'preroll';
-    startMoving(p);
-  };
+    ? pickQuestion(1 + Math.min(2, Math.floor(p.correct / 2)), game.usedQuestions, game.rand, 'matematica')
+    : pickQuestion(Math.min(12, p.grade + Math.min(3, Math.floor(p.correct / 2))), game.usedQuestions, game.rand);
+  quiz = { p, q, answered: false, more: false };
   phase = 'question';
+  const me = mine(p);
   show(`
     <div class="panel quiz" style="--c:${p.color}">
       <div class="progress">PERGUNTA DE ${SUBJECTS[q.subject].toUpperCase()} · ${q.subject === 'matematica' ? 'NÍVEL ' + q.grade : q.grade + '.º ANO'}</div>
-      <p class="muted">Acerta e ganha 1 ponto. ⭐ Tens ${p.points} ${p.points === 1 ? 'ponto' : 'pontos'}.</p>
+      <p class="muted">${me ? 'Acerta e ganha 1 ponto.' : `Pergunta para <b>${esc(p.name)}</b>.`} ⭐ ${me && game.online ? 'Tens' : esc(p.name) + ' tem'} ${p.points} ${p.points === 1 ? 'ponto' : 'pontos'}.</p>
       <h2 class="q">${esc(q.q)}</h2>
-      <div class="opts">${q.options.map((o, k) => `<button class="opt" data-k="${k}">${esc(o)}</button>`).join('')}</div>
+      <div class="opts">${q.options.map((o, k) => `<button class="opt" data-k="${k}" ${me ? '' : 'disabled'}>${esc(o)}</button>`).join('')}</div>
       <p id="verdict" class="verdict"></p>
-      <div class="row"><button class="btn ghost" id="pass">Passar</button></div>
+      <div class="row">${me ? '<button class="btn ghost" id="pass">Passar</button>' : `<p class="muted">${esc(p.name)} está a responder…</p>`}</div>
     </div>`, 'dim');
+  if (!me) return;
   screen.querySelectorAll('.opt').forEach((b) => b.onclick = () => {
-    const chosen = q.options[+b.dataset.k];
-    const right = chosen === q.answer;
-    screen.querySelectorAll('.opt').forEach((x) => {
-      x.disabled = true;
-      if (q.options[+x.dataset.k] === q.answer) x.classList.add('right');
-    });
-    if (!right) b.classList.add('wrong');
-    if (right) { p.points++; p.correct++; p.streak++; p.twoDice = true; sfx.chime(); }
-    else { p.streak = 3; sfx.buzz(); }
-    renderPoints(p);
-    $('#verdict').innerHTML = right
-      ? `Certo! +1 ponto (⭐ ${p.points}) e jogas com <b>2 dados</b> 🎲🎲`
-      : `Errado. A resposta certa era <b>${esc(q.answer)}</b>.`;
-    const row = screen.querySelector('.row');
-    const more = right && p.streak < 3;
-    row.innerHTML = (more ? `<button class="btn" id="again">Outra pergunta (${p.streak + 1}/3)</button>` : '') + `<button class="btn${more ? ' ghost' : ''}" id="cont">${more ? 'Parar e jogar' : 'Continuar'}</button>`;
-    $(more ? '#again' : '#cont').focus();
-    $('#cont').onclick = resumeTurn;
-    if (more) $('#again').onclick = () => questionScreen(p);
+    screen.querySelectorAll('.opt').forEach((x) => { x.disabled = true; });
+    b.classList.add('picked');
+    act({ type: 'answer', p: p.id, k: +b.dataset.k });
   });
-  $('#pass').onclick = resumeTurn;
+  $('#pass').onclick = () => act({ type: 'cont', p: p.id });
+}
+
+function answerQuestion(p, k) {
+  const { q } = quiz;
+  const right = q.options[k] === q.answer;
+  quiz.answered = true;
+  screen.querySelectorAll('.opt').forEach((x) => {
+    x.disabled = true;
+    x.classList.remove('picked');
+    if (q.options[+x.dataset.k] === q.answer) x.classList.add('right');
+    if (+x.dataset.k === k && !right) x.classList.add('wrong');
+  });
+  if (right) { p.points++; p.correct++; p.streak++; p.twoDice = true; sfx.chime(); }
+  else { p.streak = 3; sfx.buzz(); }
+  renderPoints(p);
+  const me = mine(p);
+  const who = me ? '' : `${esc(p.name)}: `;
+  $('#verdict').innerHTML = right
+    ? `${who}Certo! +1 ponto (⭐ ${p.points}) e ${me ? 'jogas' : 'joga'} com <b>2 dados</b> 🎲🎲`
+    : `${who}Errado. A resposta certa era <b>${esc(q.answer)}</b>.`;
+  const row = screen.querySelector('.row');
+  const more = right && p.streak < 3;
+  quiz.more = more;
+  if (!me) { row.innerHTML = `<p class="muted">${more ? `${esc(p.name)} pode responder a outra pergunta…` : 'A seguir: o dado.'}</p>`; return; }
+  row.innerHTML = (more ? `<button class="btn" id="again">Outra pergunta (${p.streak + 1}/3)</button>` : '') + `<button class="btn${more ? ' ghost' : ''}" id="cont">${more ? 'Parar e jogar' : 'Continuar'}</button>`;
+  $(more ? '#again' : '#cont').focus();
+  $('#cont').onclick = () => act({ type: 'cont', p: p.id });
+  if (more) $('#again').onclick = () => act({ type: 'again', p: p.id });
+}
+
+// Fim das perguntas (ou passou): o dado rola
+function resumeTurn(p) {
+  quiz = null;
+  hideScreen();
+  phase = 'preroll';
+  startMoving(p);
 }
 
 // ---------- O Minotauro está perto? ----------
@@ -593,16 +695,15 @@ function renderPoints(p) {
   $('#pts').textContent = `⭐ ${p.points}`;
   const can = POWERS.some((x) => p.points >= x.cost && !(x.id === 'breach' && !game.canBreach(p)));
   $('#btnPowers').classList.toggle('ready', can);
-  $('#btnJump').hidden = !(p.jumps > 0) || hud.hidden;
+  $('#btnJump').hidden = !(p.jumps > 0) || hud.hidden || !mine(p);
   $('#jumps').textContent = `×${p.jumps}`;
   renderRoster(p);
 }
 
 function powersScreen() {
   const p = game?.current;
-  if (!p || busy || !['preroll', 'move'].includes(phase)) return;
-  const prev = phase;
-  phase = 'paused';
+  if (!p || !mine(p) || busy || overlay || !screen.hidden || !['preroll', 'move'].includes(phase)) return;
+  overlay = 'powers';
   show(`
     <div class="panel" style="--c:${p.color}">
       <div class="progress">PODERES DOS DEUSES</div>
@@ -615,44 +716,53 @@ function powersScreen() {
         </button>`).join('')}</div>
       <button class="btn ghost" id="close">Fechar</button>
     </div>`, 'dim');
-  $('#close').onclick = () => { phase = prev; hideScreen(); };
-  screen.querySelectorAll('.power').forEach((b) => b.onclick = async () => {
-    const power = game.usePower(p, b.dataset.id);
-    if (!power) return;
-    phase = prev;
+  $('#close').onclick = () => { overlay = null; hideScreen(); };
+  screen.querySelectorAll('.power').forEach((b) => b.onclick = () => {
+    overlay = null;
     hideScreen();
-    renderPoints(p);
-    busy = true;
-    sfx.magic();
-    if (power.id === 'jump') toast(`🦅 Ganhaste ${p.jumps} ${p.jumps === 1 ? 'salto' : 'saltos'}! Usa o botão Saltar para espreitar por cima das paredes.`, 3000);
-    if (power.id === 'map') await showMap(p);
-    if (power.id === 'freeze') {
-      sfx.quake();
-      flash('gold');
-      toast(`❄️ Congelaste ${game.lastTarget.name}! Perde a próxima jogada.`, 2600);
-    }
-    if (power.id === 'breach') {
-      sfx.quake();
-      world.buildWalls(game.board);
-      await world.shake(700);
-      toast('A parede desfez-se em pedaços! O caminho está livre.', 2200);
-    }
-    if (power.id === 'move') {
-      world.setMinotaur(game.minotaur.cell, game.minotaur.facing);
-      sfx.roar();
-      toast('Hermes enganou o Minotauro: foi levado para outro sítio do labirinto…', 2600);
-    }
-    if (power.id === 'walls') {
-      sfx.quake();
-      world.buildWalls(game.board);
-      world.clearTrails();
-      await world.shake(1400);
-      toast('A terra tremeu! As paredes do labirinto mudaram para todos.', 2800);
-    }
-    if (power.id === 'move') setTimeout(() => checkMinotaurNearby(p, true), 1200);
-    busy = false;
-    updateControls();
+    act({ type: 'power', p: p.id, id: b.dataset.id });
   });
+}
+
+async function doPower(p, id) {
+  const power = game.usePower(p, id);
+  if (!power) return;
+  const g = game;
+  const me = mine(p);
+  const who = esc(p.name);
+  renderPoints(p);
+  busy = true;
+  sfx.magic();
+  if (power.id === 'jump') toast(me ? `🦅 Ganhaste ${p.jumps} ${p.jumps === 1 ? 'salto' : 'saltos'}! Usa o botão Saltar para espreitar por cima das paredes.` : `🦅 ${who} ganhou saltos de Ícaro.`, 3000);
+  // O mapa só aparece no dispositivo de quem usou o poder
+  if (power.id === 'map') { if (me) await showMap(p); else toast(`🦉 ${who} está a ver o mapa do labirinto…`, 2600); }
+  if (power.id === 'freeze') {
+    sfx.quake();
+    flash('gold');
+    toast(me ? `❄️ Congelaste ${game.lastTarget.name}! Perde a próxima jogada.` : `❄️ ${who} congelou ${game.lastTarget.name}!`, 2600);
+  }
+  if (power.id === 'breach') {
+    sfx.quake();
+    world.buildWalls(game.board);
+    await world.shake(700);
+    toast('A parede desfez-se em pedaços! O caminho está livre.', 2200);
+  }
+  if (power.id === 'move') {
+    world.setMinotaur(game.minotaur.cell, game.minotaur.facing);
+    sfx.roar();
+    toast('Hermes enganou o Minotauro: foi levado para outro sítio do labirinto…', 2600);
+  }
+  if (power.id === 'walls') {
+    sfx.quake();
+    world.buildWalls(game.board);
+    world.clearTrails();
+    await world.shake(1400);
+    toast('A terra tremeu! As paredes do labirinto mudaram para todos.', 2800);
+  }
+  if (game !== g) return;
+  if (power.id === 'move') setTimeout(() => checkMinotaurNearby(p, true), 1200);
+  busy = false;
+  updateControls();
 }
 
 // Desenha o mapa do labirinto. Com um jogador, fica virado para onde ele olha
@@ -739,14 +849,20 @@ async function showMap(p) {
 }
 
 // Salto de Ícaro: espreitar por cima das paredes (gasta um dos saltos guardados)
-async function jump() {
+function jump() {
   const p = game?.current;
-  if (!p || busy || !['preroll', 'move'].includes(phase) || !screen.hidden) return;
+  if (!canControl(p) || !['preroll', 'move'].includes(phase) || p.jumps <= 0) return;
+  act({ type: 'jump', p: p.id });
+}
+
+async function doJump(p) {
   if (!game.useJump(p)) return;
+  const g = game;
   busy = true;
   renderPoints(p);
   sfx.whoosh();
   await world.peek();
+  if (game !== g) return;
   busy = false;
   updateControls();
 }
@@ -772,6 +888,7 @@ function setAction(label, fn) {
 let rolledTotal = 0;
 async function rollForPlayer() {
   if (phase !== 'preroll' || busy) return;
+  const g = game;
   busy = true;
   const p = game.current;
   setAction('', null);
@@ -782,60 +899,86 @@ async function rollForPlayer() {
   holder.hidden = false;
   const v = dice.reduce((a, b) => a + b, 0);
   await animateDie(holder, dice);
+  if (game !== g) return;
   p.steps = v;
   rolledTotal = v;
   renderSteps(p, v);
-  toast(`Tiraste ${dice.join(' + ')}${dice.length > 1 ? ' = ' + v : ''}! Avança até ${v} ${v === 1 ? 'casa' : 'casas'}.`, 1600);
+  const me = mine(p);
+  toast(me
+    ? `Tiraste ${dice.join(' + ')}${dice.length > 1 ? ' = ' + v : ''}! Avança até ${v} ${v === 1 ? 'casa' : 'casas'}.`
+    : `${p.name} tirou ${dice.join(' + ')}${dice.length > 1 ? ' = ' + v : ''}.`, 1600);
   await sleep(700);
+  if (game !== g) return;
   holder.hidden = true;
   phase = 'move';
   busy = false;
-  setAction('Terminar vez', endTurn);
+  if (me) setAction('Terminar vez', endTurn);
   updateControls();
+}
+
+// Este dispositivo pode comandar o herói p agora?
+function canControl(p) {
+  return !!(p && mine(p) && !busy && !overlay && screen.hidden);
 }
 
 function updateControls() {
   const p = game?.current;
-  const canFwd = p && phase === 'move' && p.steps > 0 && game.canMoveForward(p);
+  const canFwd = p && mine(p) && phase === 'move' && p.steps > 0 && game.canMoveForward(p);
   $('#btnFwd').disabled = !canFwd;
 }
 
-async function turn(k) {
-  if (busy || !['preroll', 'move'].includes(phase)) return;
+function turn(k) {
+  const p = game?.current;
+  if (!canControl(p) || !['preroll', 'move'].includes(phase)) return;
+  act({ type: 'turn', p: p.id, k });
+}
+
+async function doTurn(p, k) {
+  const g = game;
   busy = true;
-  const p = game.current;
   p.facing = (p.facing + k + 4) % 4;
   sfx.whoosh();
   await world.turnCamera(-k * Math.PI / 2);
+  if (game !== g) return;
   busy = false;
   updateControls();
 }
 
-async function forward() {
-  if (busy) return;
-  const p = game.current;
+function forward() {
+  const p = game?.current;
+  if (!canControl(p)) return;
   if (phase === 'preroll') return toast('O dado está a rolar…');
   if (phase !== 'move') return;
   if (p.steps <= 0) return toast('Já não tens passos. Termina a vez.');
   if (!game.canMoveForward(p)) { sfx.bump(); return toast('Uma parede bloqueia o caminho.'); }
+  act({ type: 'fwd', p: p.id });
+}
+
+async function doForward(p) {
+  if (p.steps <= 0 || !game.canMoveForward(p)) return;
+  const g = game;
   busy = true;
   const res = game.moveForward(p);
   sfx.step();
   world.addTrailSegment(p.id, res.from, res.to);
   renderSteps(p, rolledTotal);
   await world.moveCamera(res.to);
+  if (game !== g) return;
   busy = false;
   if (res.caught) return playerCaught(p);
   if (res.won) return victory(p);
   checkMinotaurNearby(p);
   updateControls();
   if (p.steps === 0) {
-    toast('Sem passos. Tens 5 segundos para olhar em volta.', 2400);
-    startEndTimer();
+    if (mine(p)) {
+      toast('Sem passos. Tens 5 segundos para olhar em volta.', 2400);
+      startEndTimer();
+    }
   }
 }
 
 // Depois do último passo há no máximo 5 segundos até a vez passar
+// (online, conta só no dispositivo de quem está a jogar)
 const END_SECONDS = 5;
 let endTimer = 0;
 function stopEndTimer() {
@@ -856,14 +999,21 @@ function startEndTimer() {
 }
 
 function endTurn() {
-  if (busy || phase !== 'move') return;
+  const p = game?.current;
+  if (!p || !mine(p) || busy || phase !== 'move') return;
+  act({ type: 'end', p: p.id });
+}
+
+function doEndTurn() {
   stopEndTimer();
+  setAction('', null);
   sfx.heartbeat(false);
   phase = 'pass';
   nextPlayer();
 }
 
 async function playerCaught(p) {
+  const g = game;
   stopEndTimer();
   phase = 'over-turn';
   sfx.heartbeat(false);
@@ -873,40 +1023,60 @@ async function playerCaught(p) {
   flash('red');
   world.removePiece(p.id);
   await sleep(1200);
+  if (game !== g) return;
   hud.hidden = true;
+  const next = () => (game.alivePlayers().length ? nextPlayer() : minotaurWins());
   show(`
     <div class="panel defeat">
       <div class="big-ico">${MINOTAUR_ICON}</div>
       <h2 style="color:#ff6b4a">${esc(p.name)} tocou no Minotauro!</h2>
       <p>${charById(p.charId).name} desapareceu nas trevas do labirinto.</p>
-      <button class="btn" id="cont">Continuar</button>
+      ${game.online ? '' : '<button class="btn" id="cont">Continuar</button>'}
     </div>`, 'dim');
-  $('#cont').onclick = () => (game.alivePlayers().length ? nextPlayer() : minotaurWins());
+  if (!game.online) { $('#cont').onclick = next; return; }
+  // Online segue sozinho, ao mesmo tempo em todos os dispositivos
+  await sleep(3500);
+  if (game !== g || phase !== 'over-turn') return;
+  next();
+}
+
+// Botões do fim do jogo. Online, só o anfitrião começa a desforra; todos podem sair da sala.
+function endButtons() {
+  if (!game.online) return '<div class="row"><button class="btn" id="again">Jogar outra vez</button><button class="btn ghost" id="menu">Menu inicial</button></div>';
+  return `<div class="row">${net && net.isHost ? '<button class="btn" id="again">Jogar outra vez</button>' : '<p class="muted" style="width:100%">À espera que o anfitrião comece outro jogo…</p>'}<button class="btn ghost" id="menu">Sair da sala</button></div>`;
+}
+function bindEndButtons() {
+  const again = $('#again');
+  if (again) again.onclick = () => (game.online ? net && net.rematch() : orderScreen());
+  $('#menu').onclick = () => { if (game?.online && net) net.leave(); game = null; titleScreen(); };
 }
 
 function minotaurWins() {
   phase = 'over';
   hud.hidden = true;
+  document.body.classList.remove('spectating');
   sfx.doom();
   show(`
     <div class="panel defeat">
       <div class="big-ico">${MINOTAUR_ICON}</div>
       <h1 style="color:#ff6b4a">O Minotauro venceu</h1>
-      <p>Nenhum herói chegou ao centro do labirinto. Ao fim de ${game.round} ${game.round === 1 ? 'ronda' : 'rondas'}, o covil voltou ao silêncio.</p>
-      <div class="row"><button class="btn" id="again">Jogar outra vez</button><button class="btn ghost" id="menu">Menu inicial</button></div>
+      <p>${game.players.length === 1 ? `${esc(game.players[0].name)} não chegou ao centro do labirinto.` : 'Nenhum herói chegou ao centro do labirinto.'} Ao fim de ${game.round} ${game.round === 1 ? 'ronda' : 'rondas'}, o covil voltou ao silêncio.</p>
+      ${endButtons()}
     </div>`);
-  $('#again').onclick = orderScreen;
-  $('#menu').onclick = titleScreen;
+  bindEndButtons();
 }
 
 async function victory(p) {
+  const g = game;
   stopEndTimer();
   phase = 'over';
   sfx.heartbeat(false);
   sfx.fanfare();
   flash('gold');
   await sleep(900);
+  if (game !== g) return;
   hud.hidden = true;
+  document.body.classList.remove('spectating');
   const c = charById(p.charId);
   show(`
     <div class="panel victory" style="--c:${p.color}">
@@ -916,35 +1086,137 @@ async function victory(p) {
       <h2 style="color:${p.color};filter:brightness(1.3)">${esc(p.name)}</h2>
       <p>${c.name} chegou ao centro do Labirinto na ronda ${game.round}.<br>Os deuses do Olimpo aplaudem.</p>
       <div class="meander"></div>
-      <div class="row"><button class="btn" id="again">Jogar outra vez</button><button class="btn ghost" id="menu">Menu inicial</button></div>
+      ${endButtons()}
     </div>`);
-  $('#again').onclick = orderScreen;
-  $('#menu').onclick = titleScreen;
+  bindEndButtons();
 }
 
 function menuOverlay() {
-  if (busy) return;
-  const prev = phase;
-  phase = 'paused';
+  if (busy || overlay || !screen.hidden) return;
+  overlay = 'menu';
+  const isOnline = game?.online;
   show(`
     <div class="panel">
-      <h2>Pausa</h2>
+      <h2>${isOnline ? 'Menu' : 'Pausa'}</h2>
+      ${isOnline ? '<p class="muted">O jogo continua nos outros dispositivos; aqui fica em espera até fechares o menu.</p>' : ''}
       <div class="row" style="flex-direction:column;align-items:center">
         <button class="btn" id="resume">Continuar</button>
         <button class="btn ghost" id="rules">Regras</button>
         <button class="btn ghost" id="sound">Som: ${config.sound ? 'ligado' : 'desligado'}</button>
-        <button class="btn ghost" id="quit">Abandonar jogo</button>
+        <button class="btn ghost" id="quit">${isOnline ? 'Sair da sala' : 'Abandonar jogo'}</button>
       </div>
       <p class="credits">Desvio Fatal · versão ${VERSION}</p>
     </div>`, 'dim');
-  const resume = () => { phase = prev; hideScreen(); };
+  const resume = () => { overlay = null; hideScreen(); };
   $('#resume').onclick = resume;
-  $('#rules').onclick = () => { rulesScreen(() => { phase = prev; hideScreen(); }); };
+  $('#rules').onclick = () => { rulesScreen(resume); };
   $('#sound').onclick = (e) => {
     config.sound = !config.sound; applyMute(); saveConfig();
     e.target.textContent = `Som: ${config.sound ? 'ligado' : 'desligado'}`;
   };
-  $('#quit').onclick = () => { sfx.heartbeat(false); game = null; titleScreen(); };
+  $('#quit').onclick = () => {
+    overlay = null;
+    sfx.heartbeat(false);
+    stopEndTimer();
+    if (isOnline && net) net.leave();
+    game = null;
+    titleScreen();
+  };
+}
+
+// ---------- Ações ----------
+// Cada escolha de um jogador é uma ação. Num jogo local aplica-se logo; online
+// vai para o anfitrião, que a numera e a envia a todos os dispositivos, e cada
+// um aplica-a à sua cópia do jogo (lockstep: o mesmo jogo a partir da mesma semente).
+
+/** Este dispositivo controla o herói p? (sempre, num jogo local) */
+function mine(p) {
+  return !game || !game.online || !net || p.owner === net.me;
+}
+
+// Ações enviadas por este dispositivo que ainda não voltaram do anfitrião
+let inflight = 0, lastSent = 0;
+
+function act(a) {
+  if (!game) return;
+  a.n = game.turnNo;
+  if (!game.online) { if (actionStatus(a) === 'ready') applyAction(a); return; }
+  if (!net || net.replaying) return;
+  const now = Date.now();
+  if (now - lastSent > 3000) inflight = 0; // perdeu-se (ficou para trás): deixa enviar outra
+  if (inflight >= 2) return;
+  inflight++;
+  lastSent = now;
+  a.src = net.me;
+  net.request(a);
+}
+
+// Ordem das fases dentro de uma vez: uma ação para uma fase mais à frente espera;
+// uma para uma fase que já passou foi ultrapassada.
+const PHASE_ORDER = { pass: 0, question: 1, preroll: 2, move: 3 };
+const NEEDS = { ready: 0, answer: 1, again: 1, cont: 1, turn: 2, power: 2, jump: 2, fwd: 3, end: 3 };
+
+/** 'ready' para aplicar já, 'wait' até o jogo lá chegar, ou 'stale' (ultrapassada). */
+function actionStatus(a) {
+  if (!game) return 'wait';
+  if (game.winner !== null || phase === 'over') return 'stale';
+  if (a.n < game.turnNo) return 'stale';
+  if (a.n > game.turnNo) return 'wait';
+  // Com o menu aberto neste dispositivo, o jogo aqui espera (e apanha depois)
+  if (game.online && overlay === 'menu') return 'wait';
+  const need = NEEDS[a.type];
+  if (need == null) return 'stale';
+  const at = PHASE_ORDER[phase];
+  // Entre vezes (Minotauro, congelado, apanhado…): a vez certa ainda não começou
+  if (at == null) return ['minotaur', 'frozen', 'intro', 'map', 'order'].includes(phase) ? 'wait' : 'stale';
+  const p = game.current;
+  if (!p || a.p !== p.id) return 'stale';
+  if (busy) return 'wait';
+  if (need > at) return 'wait';
+  // turn/power/jump valem no preroll e no move
+  if (need === 2 && at === 3) return 'ready';
+  if (need < at) return 'stale';
+  if (a.type === 'answer') return quiz && !quiz.answered ? 'ready' : 'stale';
+  if (a.type === 'again') return quiz && quiz.answered && quiz.more ? 'ready' : 'stale';
+  if (a.type === 'turn' || a.type === 'power' || a.type === 'jump') return busy ? 'wait' : 'ready';
+  return 'ready';
+}
+
+function applyAction(a) {
+  if (net && a.src === net.me && inflight > 0) inflight--;
+  const p = game.players[a.p];
+  switch (a.type) {
+    case 'ready': return beginTurn(p);
+    case 'answer': return answerQuestion(p, a.k);
+    case 'again': return questionScreen(p);
+    case 'cont': return resumeTurn(p);
+    case 'turn': return doTurn(p, a.k);
+    case 'fwd': return doForward(p);
+    case 'end': return doEndTurn();
+    case 'power': return doPower(p, a.id);
+    case 'jump': return doJump(p);
+  }
+}
+
+/** Impressão digital do estado do jogo (online, o anfitrião compara-a com a de cada dispositivo). */
+function hashGame() {
+  const parts = [game.round, game.turnNo, game.randCalls(), game.minotaur.cell, game.minotaur.facing,
+    ...game.players.map((p) => [p.cell, p.facing, p.points, p.jumps, p.alive ? 1 : 0, p.frozen ? 1 : 0].join('.'))];
+  let h = 0x811c9dc5;
+  for (const ch of parts.join('|')) { h ^= ch.charCodeAt(0); h = Math.imul(h, 0x01000193); }
+  return (h >>> 0).toString(36);
+}
+
+/** Host online: o herói da vez cujo dispositivo saiu; joga por ele (passa a vez) para o jogo não parar. */
+function standInFor(isGone) {
+  if (!game || !game.online || busy || overlay) return null;
+  const p = game.current;
+  if (!p || !p.alive || !isGone(p.owner)) return null;
+  const base = { p: p.id, n: game.turnNo };
+  if (phase === 'pass') return { ...base, type: 'ready' };
+  if (phase === 'question') return { ...base, type: 'cont' };
+  if (phase === 'move') return { ...base, type: 'end' };
+  return null;
 }
 
 // ---------- Efeitos ----------
@@ -1043,5 +1315,47 @@ $('#view').addEventListener('touchend', (e) => {
   else turn(2);
 }, { passive: true });
 
+// ---------- Online ----------
+const online = initOnline({
+  show, hideScreen, esc, toast: netToast, gradeLabel, charById,
+  titleScreen,
+  inGame: () => !!(game && game.online),
+  // O jogo, como a sessão de rede (js/net.js) o vê
+  game: {
+    status: actionStatus,
+    apply: applyAction,
+    start: startOnline,
+  },
+  attach(n) { net = n; },
+  standInFor,
+  setReplaying(on) {
+    // A apanhar um jogo a meio: as jogadas até agora passam sem esperas, animações nem sons
+    SPEED = on ? 0 : BASE_SPEED;
+    world.speed = SPEED;
+    if (on) sfx.setMuted(true); else applyMute();
+    document.body.classList.toggle('replaying', on);
+  },
+  leaveGame() {
+    // A sala fechou (o anfitrião saiu, a ligação caiu…) a meio do jogo
+    stopEndTimer();
+    sfx.heartbeat(false);
+    game = null;
+    overlay = null;
+    busy = false;
+    document.body.classList.remove('spectating');
+  },
+});
+
+// Avisos do jogo online (por cima de qualquer ecrã)
+let netToastTimer = 0;
+function netToast(text, kind = '') {
+  const t = $('#netToast');
+  t.textContent = text;
+  t.className = 'net-toast show ' + kind;
+  clearTimeout(netToastTimer);
+  netToastTimer = setTimeout(() => { t.className = 'net-toast ' + kind; }, 3200);
+}
+
 titleScreen();
-if (new URLSearchParams(location.search).has('debug')) window.__df = { world, get game() { return game; } };
+online.autoJoin();
+if (new URLSearchParams(location.search).has('debug')) window.__df = { world, get game() { return game; }, get phase() { return phase; }, hash: () => (game ? hashGame() : null) };

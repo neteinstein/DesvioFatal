@@ -1,14 +1,14 @@
 # Desvio Fatal — Regras
 
-Jogo de tabuleiro virtual, em 3D e na primeira pessoa, passado na Grécia Antiga. De 2 a 7 heróis entram no labirinto de Creta e correm para o centro — mas o Minotauro está à espera. Joga-se num só dispositivo, passando-o de jogador para jogador.
+Jogo de tabuleiro virtual, em 3D e na primeira pessoa, passado na Grécia Antiga. De 1 a 7 heróis entram no labirinto de Creta e correm para o centro — mas o Minotauro está à espera. Joga-se num só dispositivo, passando-o de jogador para jogador, ou online, cada um no seu dispositivo. Um herói sozinho também pode enfrentar o Minotauro.
 
 ## Regras
 
-- O tabuleiro é uma figura com tantos vértices quantos os jogadores (2 = lente, 3 = triângulo, … 7 = heptágono), preenchida por um labirinto.
-- Cada herói começa num vértice, sempre a **pelo menos 36 casas** do centro (pelo caminho do labirinto). As distâncias de partida são equilibradas entre os jogadores.
+- O tabuleiro é uma figura com tantos vértices quantos os jogadores (2 = lente, 3 = triângulo, … 7 = heptágono), preenchida por um labirinto. Um herói sozinho joga na lente, a partir de um dos vértices, contra o Minotauro: ganha se chegar ao centro, perde se for apanhado.
+- Cada herói começa num vértice, sempre a **pelo menos 18 casas** do centro (pelo caminho do labirinto). As distâncias de partida são equilibradas entre os jogadores.
 - Antes do jogo, cada jogador escolhe o nome, a personagem e a cor da peça. A ordem de jogo é sorteada.
 - **Cada ronda começa com o Minotauro**: lança dois dados negros e move-se pelo labirinto, e vê-se o resultado dos dados e o Minotauro a andar.
-- O Minotauro vai sempre na direção do herói mais próximo, mas nunca se afasta mais de 12 casas do centro.
+- O Minotauro vai sempre na direção do herói mais próximo, mas nunca se afasta mais de 6 casas do centro.
 - Na sua vez, cada herói lança o dado e avança até esse número de casas, uma de cada vez, em primeira pessoa. Não se atravessam paredes. Rodar para olhar em volta e para trás é livre. Pode terminar-se a vez mais cedo; depois do último passo há no máximo **5 segundos** até a vez passar.
 - Quem **tocar no Minotauro** (entrar na casa dele, ou ser apanhado) perde. Se todos forem apanhados, ganha o Minotauro.
 - **Ganha o primeiro herói a chegar ao centro** (o altar dourado).
@@ -31,6 +31,15 @@ Jogo de tabuleiro virtual, em 3D e na primeira pessoa, passado na Grécia Antiga
 Os outros jogadores são avisados no ecrã de passagem de vez quando alguém usa um poder.
 
 Antes da primeira ronda, o jogo explica o objetivo e como se perde, e mostra o **mapa completo durante 3 segundos** para os jogadores memorizarem o caminho. Depois disso, o tabuleiro nunca é visto de cima (a não ser com o poder Visão de Dédalo). Para ajudar na orientação, cada herói deixa no chão o seu fio colorido (o fio de Ariadne), um feixe de luz dourada marca o centro e há uma bússola opcional.
+
+## Jogar online
+
+No ecrã inicial, **🌐 Jogar online** → **Criar sala** dá um código de 5 letras (e um link para partilhar). Os outros jogadores escolhem **Entrar** com esse código, cada um no seu telemóvel ou computador, e escolhem lá o seu herói (nome, idade, personagem e cor; duas pessoas não podem ter a mesma personagem nem a mesma cor). Quem criou a sala carrega em **Começar** (2 a 7 heróis; quem entrar a mais fica a ver).
+
+- Cada um joga só o seu herói: na sua vez responde às perguntas, anda e usa os poderes no seu dispositivo. Nas vezes dos outros vê tudo em direto, pelos olhos de quem está a jogar. A Visão de Dédalo só mostra o mapa a quem a usou.
+- Se alguém fechar o jogo ou perder a ligação, o anfitrião passa-lhe a vez automaticamente (ao fim de 5 segundos). Quem recarregar a página volta à sala e ao jogo, no ponto em que está.
+- No fim, o anfitrião pode começar outro jogo com a mesma sala.
+- Em baixo aparece a qualidade da ligação: o tempo de ida e volta, e "via servidor" quando não há ligação direta.
 
 ## Personagens
 

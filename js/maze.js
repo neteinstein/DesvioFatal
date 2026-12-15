@@ -9,7 +9,7 @@ export const DIRS = [
   { name: 'W', bit: 8, di: -1, dj: 0, opp: 2 },
 ];
 
-export const MIN_START_DISTANCE = 36;
+export const MIN_START_DISTANCE = 18;
 
 export function mulberry32(seed) {
   let a = seed >>> 0;
@@ -233,10 +233,10 @@ function addLoops(b, rand) {
   return ds;
 }
 
-// Gera um tabuleiro em que todos os jogadores começam a >= 36 casas do centro.
+// Gera um tabuleiro em que todos os jogadores começam a >= MIN_START_DISTANCE (18) casas do centro.
 export function generateBoard(n, seed = Date.now()) {
   const rand = mulberry32(seed);
-  let R = n <= 3 ? 13 : 11;
+  let R = n <= 3 ? 7 : 6;
   for (let grow = 0; grow < 10; grow++, R++) {
     let best = null, bestSpread = Infinity;
     for (let attempt = 0; attempt < 12; attempt++) {

@@ -40,6 +40,8 @@ export class World {
 
     this.addStars();
     this.tweens = [];
+    // 1 = normal; 0 = sem animações (ao apanhar um jogo online a meio)
+    this.speed = 1;
     this.pieces = new Map();
     this.flames = [];
     this.clock = new THREE.Clock();
@@ -331,7 +333,7 @@ export class World {
     const lerpTo = (t, a, pa, b, pb) => set(new THREE.Vector3().lerpVectors(a, b, ease(t)), pa + (pb - pa) * ease(t));
     await this.tween(450, (t) => { lerpTo(t, p0, -0.04, top, -0.75); fog.far = far0 + (40 - far0) * ease(t); fog.near = near0 + (12 - near0) * ease(t); });
     set(top, -0.75);
-    await new Promise((r) => setTimeout(r, seconds * 1000));
+    await new Promise((r) => setTimeout(r, seconds * 1000 * this.speed));
     await this.tween(450, (t) => { lerpTo(t, top, -0.75, p0, -0.04); fog.far = 40 + (far0 - 40) * ease(t); fog.near = 12 + (near0 - 12) * ease(t); });
     fog.far = far0; fog.near = near0;
     this.applyCamera();
@@ -356,7 +358,8 @@ export class World {
   }
 
   tween(duration, fn) {
-    return new Promise((resolve) => this.tweens.push({ t0: performance.now(), duration, fn, resolve }));
+    if (!this.speed) { fn(1); return Promise.resolve(); }
+    return new Promise((resolve) => this.tweens.push({ t0: performance.now(), duration: duration * this.speed, fn, resolve }));
   }
 
   async turnCamera(delta) {

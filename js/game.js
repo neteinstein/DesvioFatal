@@ -3,7 +3,8 @@ import { DIRS, regenerateWalls } from './maze.js';
 import { gradeForAge } from './questions.js';
 
 // O Minotauro nunca se afasta mais do que LEASH casas (pelo labirinto) do centro
-export const LEASH = 12;
+// (metade da distância mínima de partida, tal como antes: 12 em 36 → 6 em 18)
+export const LEASH = 6;
 
 // Poderes comprados com pontos ganhos nas perguntas
 export const POWERS = [
@@ -26,6 +27,8 @@ export class Game {
       name: cfg.name,
       charId: cfg.charId,
       color: cfg.color,
+      // Online: o dispositivo que controla este herói (null num jogo local)
+      owner: cfg.owner ?? null,
       age: cfg.age ?? 12,
       grade: gradeForAge(cfg.age ?? 12),
       points: 0,
@@ -51,6 +54,8 @@ export class Game {
     this.distCenter = board.bfs(board.center);
     this.round = 0;
     this.turnPos = -1;
+    // Conta as vezes (incluindo as de quem está congelado): as ações online levam este número
+    this.turnNo = 0;
     this.winner = null;
     this.usedQuestions = new Set();
   }
