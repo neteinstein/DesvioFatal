@@ -340,34 +340,43 @@ const MINO_LINES = [
   'As sombras mexem-se. Ele está a caçar.',
 ];
 
+let minoPanel = '';
 async function startRound() {
   game.startRound();
   phase = 'minotaur';
   hud.hidden = true;
-  show(`
+  const panelHtml = (inner) => `
     <div class="panel">
       <div class="progress">RONDA ${game.round}</div>
       <div class="big-ico" style="width:90px;height:90px;margin:8px auto">${MINOTAUR_ICON}</div>
       <h2>O Minotauro desperta</h2>
-      <p class="muted">Os dois dados negros rolam na escuridão…</p>
-      <div id="die" class="dice-pair">${dieHTML(true)}${dieHTML(true)}</div>
-      <div class="die-result" id="res">&nbsp;</div>
-      <p id="msg" style="min-height:2.8em"></p>
-    </div>`);
+      ${inner}
+    </div>`;
+  show(panelHtml('<p class="muted">Os dois dados negros rolam na escuridão…</p>'));
   sfx.heartbeat(false);
   sfx.gong();
-  await sleep(500);
+  await sleep(1300);
+  if (phase !== 'minotaur' || !game) return;
+  // Os dados rolam à vista de todos, tal como num jogador
+  hideScreen();
+  const holder = $('#hudDie');
   const dice = [game.rollDie(), game.rollDie()];
   const roll = dice[0] + dice[1];
   lastMinoRoll = roll;
-  await animateDie($('#die'), dice);
-  $('#res').textContent = `${dice[0]} + ${dice[1]} = ${roll} casas`;
+  holder.className = 'hud-die';
+  holder.innerHTML = `<div class="dice-pair">${dieHTML(true)}${dieHTML(true)}</div><div class="die-result" id="res">&nbsp;</div>`;
+  holder.hidden = false;
+  await animateDie(holder, dice);
+  $('#res').textContent = `Minotauro: ${dice[0]} + ${dice[1]} = ${roll} ${roll === 1 ? 'casa' : 'casas'}`;
+  await sleep(1100);
+  holder.hidden = true;
+  minoPanel = panelHtml('<p id="msg" style="min-height:2.8em"></p>');
   const startCell = game.minotaur.cell, startFacing = game.minotaur.facing;
   world.layoutPieces(game.players, -1);
   const res = game.minotaurTurn(roll);
-  const msg = $('#msg');
   if (res.caught.length) {
     await minotaurChase(startCell, startFacing, res.path);
+    if (screen.hidden) show(minoPanel);
     world.setMinotaur(game.minotaur.cell, game.minotaur.facing);
     sfx.roar();
     flash('red');
@@ -376,6 +385,7 @@ async function startRound() {
     $('#msg').innerHTML = `💀 O Minotauro saiu das sombras e apanhou ${names}!`;
   } else {
     await minotaurWalk(startCell, startFacing, res.path);
+    if (screen.hidden) show(minoPanel);
     world.setMinotaur(game.minotaur.cell, game.minotaur.facing);
     $('#msg').textContent = MINO_LINES[Math.floor(Math.random() * MINO_LINES.length)];
   }
@@ -389,8 +399,7 @@ async function startRound() {
 // Mostra o Minotauro a andar (em 3.ª pessoa) enquanto o ecrã dos dados fica escondido
 async function minotaurWalk(startCell, startFacing, path) {
   if (!path.length) return;
-  const html = screen.innerHTML, cls = screen.className;
-  await sleep(500);
+  const html = minoPanel, cls = '';
   hideScreen();
   world.setMinotaur(startCell, startFacing);
   await world.walkMinotaur(startCell, startFacing, path);
@@ -402,7 +411,7 @@ async function minotaurWalk(startCell, startFacing, path) {
 
 // Quando o Minotauro apanha alguém: vê-se o percurso do ponto de vista dele
 async function minotaurChase(startCell, startFacing, path) {
-  const html = screen.innerHTML, cls = screen.className;
+  const html = minoPanel, cls = '';
   hideScreen();
   if (world.minotaur) world.minotaur.visible = false;
   world.placeCamera(startCell, startFacing);
