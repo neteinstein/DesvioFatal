@@ -383,3 +383,8 @@ body.replaying .replay-note { display: block; position: fixed; inset: 0; z-index
 .world-list .wr-name { flex: 1; display: flex; flex-direction: column; }
 .world-list .wr-score { text-align: right; display: flex; flex-direction: column; font-weight: bold; }
 .world-list small { font-weight: normal; opacity: .65; font-size: .8em; }
+.end-rank { margin-top: 18px; text-align: left; }
+.end-rank h3 { text-align: center; margin: 0 0 4px; }
+.end-rank .world-list { max-height: 34vh; }
+.world-list li.me { background: rgba(255, 213, 79, .16); border-radius: 6px; }
+.end-rank #endRank > p { text-align: center; }

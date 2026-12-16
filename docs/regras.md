@@ -73,4 +73,4 @@ Cada jogador pode trocar a cor da peça por outra da paleta (cada cor só pode s
 
 ## Ranking mundial
 
-Depois de uma vitória, o vencedor pode carregar em **🌍 Enviar para o ranking mundial**. Nada é enviado sem carregar no botão. O ranking ordena por número de rondas até chegar ao centro e, em caso de empate, pelo tempo de jogo. Cada nome fica lá uma vez, com o seu melhor resultado. Vê-se no ecrã inicial, em **🏆 Ranking mundial**.
+Depois de uma vitória, o vencedor pode carregar em **🌍 Enviar para o ranking mundial**. Nada é enviado sem carregar no botão. O ranking ordena por número de rondas até chegar ao centro e, em caso de empate, pelo tempo de jogo. Cada nome fica lá uma vez, com o seu melhor resultado. Vê-se no ecrã inicial, em **🏆 Ranking mundial**, e no fim de cada jogo (os 10 melhores, com o teu lugar em destaque depois de enviares).
