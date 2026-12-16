@@ -169,12 +169,32 @@ async function rankingScreen() {
     return;
   }
   if (phase !== 'menu' || !$('#back')) return;
-  view(list.length ? `<ol class="world-list">${list.map((x) => `
-    <li><span class="wr-rank">${x.rank}.</span>
+  view(rankListHTML(list));
+}
+
+// A lista do ranking (no ecrã próprio e no fim do jogo). `hi`: a conta (entityId) a destacar.
+function rankListHTML(list, hi = null) {
+  if (!list.length) return '<p class="muted" style="text-align:center">Ainda ninguém está no ranking. Sê o primeiro!</p>';
+  return `<ol class="world-list">${list.map((x) => `
+    <li${hi && x.entityId === hi ? ' class="me"' : ''}><span class="wr-rank">${x.rank}.</span>
       <span class="wr-ico" style="color:${x.color}">${x.charId ? ICONS[x.charId] : '•'}</span>
       <span class="wr-name">${esc(x.name || '—')}${x.players ? `<small>${x.players === 1 ? 'sozinho' : `${x.players} heróis`}</small>` : ''}</span>
       <span class="wr-score">${x.rounds} ${x.rounds === 1 ? 'ronda' : 'rondas'}<small>${fmtTime(x.time)}</small></span>
-    </li>`).join('')}</ol>` : '<p class="muted" style="text-align:center">Ainda ninguém está no ranking. Sê o primeiro!</p>');
+    </li>`).join('')}</ol>`;
+}
+
+// No fim do jogo (vitória ou derrota): os 10 melhores do ranking mundial
+const END_TOP = 10;
+function endRankingHTML() {
+  if (!ranking.available()) return '';
+  return '<div class="end-rank"><h3>🏆 Ranking mundial</h3><div id="endRank"><p class="muted">A carregar…</p></div></div>';
+}
+async function loadEndRanking(hi = null) {
+  const g = game;
+  if (!$('#endRank')) return;
+  let html;
+  try { html = rankListHTML(await ranking.top(END_TOP, CHARACTERS.map((c) => c.id)), hi); } catch (e) { html = `<p class="muted">${rankErr(e)}</p>`; }
+  if (game === g && phase === 'over' && $('#endRank')) $('#endRank').innerHTML = html;
 }
 
 // Na vitória: o vencedor pode enviar o resultado (só se carregar no botão).
@@ -195,6 +215,7 @@ function bindWorldBox(p) {
       const r = await ranking.submit(entry);
       msg = r.sent ? (r.rank ? `Estás em <b>${r.rank}.º lugar</b> no ranking mundial!` : 'Enviado para o ranking mundial!')
         : `${esc(p.name)} já tem um resultado melhor no ranking (${r.best.rounds} ${r.best.rounds === 1 ? 'ronda' : 'rondas'}, ${fmtTime(r.best.time)}).`;
+      if (r.sent) loadEndRanking(r.entityId);
     } catch (e) { msg = rankErr(e); }
     if (game === g && $('#worldBox')) $('#worldBox').innerHTML = `<p>${msg}</p>`;
   };
@@ -420,7 +441,10 @@ async function overviewMap() {
   $('#mapHolder').appendChild(mapCanvas(size, null));
   sfx.magic();
   for (let k = 3; k > 0; k--) {
-    $('#count').textContent = k;
+    // Se o ecrã já mudou (o mapa foi aberto duas vezes), outro já segue o jogo
+    const count = $('#count');
+    if (!count || game !== g) return;
+    count.textContent = k;
     await sleep(1000);
   }
   if (game !== g) return;
@@ -1123,8 +1147,10 @@ function minotaurWins() {
       <h1 style="color:#ff6b4a">O Minotauro venceu</h1>
       <p>${game.players.length === 1 ? `${esc(game.players[0].name)} não chegou ao centro do labirinto.` : 'Nenhum herói chegou ao centro do labirinto.'} Ao fim de ${game.round} ${game.round === 1 ? 'ronda' : 'rondas'}, o covil voltou ao silêncio.</p>
       ${endButtons()}
+      ${endRankingHTML()}
     </div>`);
   bindEndButtons();
+  loadEndRanking();
 }
 
 async function victory(p) {
@@ -1150,9 +1176,11 @@ async function victory(p) {
       <div class="meander"></div>
       ${worldBox(p)}
       ${endButtons()}
+      ${endRankingHTML()}
     </div>`);
   bindEndButtons();
   bindWorldBox(p);
+  loadEndRanking();
 }
 
 function menuOverlay() {

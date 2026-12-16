@@ -85,7 +85,7 @@ async function login(customId) {
 
 /**
  * Envia uma vitória. `entry`: { name, charId, color, players, rounds, time }.
- * Resolve { sent: true, rank } ou { sent: false, best } se este nome já tem
+ * Resolve { sent: true, rank, entityId } ou { sent: false, best } se este nome já tem
  * aqui um resultado melhor. Rejeita com code 'notSetUp', 'notEnabled' ou 'failed'.
  */
 export async function submit(entry) {
@@ -104,16 +104,16 @@ export async function submit(entry) {
   let rank = null;
   try {
     const r = await pf.call('/Leaderboard/GetLeaderboardAroundEntity', {
-      LeaderboardName: LEADERBOARD, Entity: { Id: pf.entity.Id, Type: pf.entity.Type }, MaxSurroundingEntries: 0,
+      LeaderboardName: LEADERBOARD, Entity: { Id: pf.entity.Id, Type: pf.entity.Type }, MaxSurroundingEntries: 1,
     });
     const mine = (r.Rankings || []).find((x) => x.Entity && x.Entity.Id === pf.entity.Id);
     rank = mine ? mine.Rank : null;
   } catch { /* enviado; só não se mostra a posição */ }
-  return { sent: true, rank };
+  return { sent: true, rank, entityId: pf.entity.Id };
 }
 
 let cache = null;
-/** As `n` melhores entradas: [{ rank, rounds, time, name, charId, color, players }]. Guardado durante um minuto. */
+/** As `n` melhores entradas: [{ rank, entityId, rounds, time, name, charId, color, players }]. Guardado durante um minuto. */
 export async function top(n, charIds) {
   if (cache && Date.now() - cache.at < 60000 && cache.n >= n) return cache.list.slice(0, n);
   let r;
@@ -123,7 +123,7 @@ export async function top(n, charIds) {
   } catch (err) { throw wrap(err); }
   const list = (r.Rankings || []).map((x) => {
     const s = x.Scores || [];
-    return { rank: x.Rank, rounds: +s[0] || 0, time: +s[1] || 0, ...decodeMeta(x.Metadata, charIds) };
+    return { rank: x.Rank, entityId: x.Entity && x.Entity.Id, rounds: +s[0] || 0, time: +s[1] || 0, ...decodeMeta(x.Metadata, charIds) };
   });
   cache = { at: Date.now(), n, list };
   return list;
