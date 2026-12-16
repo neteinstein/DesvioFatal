@@ -25,8 +25,9 @@ A static site with no build step: plain ES modules, [Three.js](https://threejs.o
 - `js/maze.js`: the polygonal board (one vertex per hero) and its maze, with every start at least 18 squares from the centre.
 - `js/game.js`: rules, turns, powers and the Minotaur's AI. `js/questions.js`: the questions, 1st to 12th grade (over 4600). `js/questions-pensatempo.js` holds History and Science questions taken from Pensatempo's fact-table generators (`node scripts/import-pensatempo-questions.mjs ../pensatempo` rebuilds it); `js/questions-extra.js` generates the Maths and the Philosophy questions from tables.
 - `js/world.js`, `js/pieces.js`, `js/textures.js`: the 3D scene, pieces and procedural textures. `js/main.js`: screens and the game loop.
-- `js/online.js`: rooms, the lobby and the glue to the game. `js/net.js`: the online protocol (the host numbers every player's action and sends it to everyone; each device runs the same game from the same seed). `js/playfab.js`: [Microsoft PlayFab](https://playfab.com) lobbies, WebRTC data channels, and the lobby itself as the fallback relay. The same system as Pensatempo, sharing its PlayFab title (rooms are stored with a `DF-` prefix). `js/net-config.js`: the Title ID.
-- `tests/online-smoke.mjs`: two tabs play an online game over `?net=loopback` (no PlayFab): a full game, a reload mid-game, and a player leaving.
+- `js/online.js`: rooms, the lobby and the glue to the game. `js/net.js`: the online protocol (the host numbers every player's action and sends it to everyone; each device runs the same game from the same seed). `js/playfab.js`: [Microsoft PlayFab](https://playfab.com) lobbies, WebRTC data channels, and the lobby itself as the fallback relay. The same system as Pensatempo, on Desvio Fatal's own PlayFab title. `js/net-config.js`: the Title ID.
+- `js/ranking.js`: the world ranking. After a win, the winner can send the result (nothing is sent unless they tap the button); the ranking orders by rounds to reach the centre, then by time.
+- `tests/online-smoke.mjs`: two tabs play an online game over `?net=loopback` (no PlayFab): a full game, a reload mid-game, and a player leaving. `NET=real` runs it over the real PlayFab title instead.
 - [`docs/brag/`](docs/brag/brag-plan.md): the launch video, captured from the game itself and rendered frame by frame.
 
 ```bash
@@ -39,6 +40,14 @@ To try online play without PlayFab, open `index.html?net=loopback` in two tabs o
 python3 -m http.server 8123 &
 node tests/online-smoke.mjs
 ```
+
+### PlayFab setup (once, in Game Manager)
+
+Online play and the world ranking use the PlayFab title in `js/net-config.js`. On that title:
+
+1. Title settings → API Features: untick **Disable player creation using Client/LoginWithCustomId** (players are anonymous accounts, created on first use).
+2. Title settings → API Features: allow client access to **UpdateLeaderboardEntries**, so a winner can send their result.
+3. Leaderboards: a leaderboard named `wins` for `title_player_account` entities, with the columns `rounds` (Ascending) and `time` (Ascending, in seconds).
 
 Every push to `main` publishes the site to GitHub Pages (`.github/workflows/pages.yml`), with the `offline.json` GameBox uses for its offline copy. The first time, set Settings → Pages → Source → **GitHub Actions**.
 

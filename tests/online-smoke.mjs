@@ -6,14 +6,15 @@ import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const BASE = process.env.BASE || 'http://localhost:8123/';
-const URL = BASE + '?net=loopback&debug&speed=0.1';
+const URL = BASE + (process.env.NET === 'real' ? '?debug&speed=0.1' : '?net=loopback&debug&speed=0.1');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 900, height: 800 } });
 const errors = [];
 const open = async (name) => {
-  const page = await ctx.newPage();
+  // Com PlayFab real cada separador precisa da sua própria conta (localStorage separado)
+  const page = await (process.env.NET === 'real' ? await browser.newContext({ viewport: { width: 900, height: 800 } }) : ctx).newPage();
   page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`${name}: ${m.text()}`); });
   await page.goto(URL);
@@ -76,7 +77,9 @@ while (Date.now() - t0 < 240000) {
     reloaded = true;
     console.log('convidado recarrega na vez', turnNow);
     await guest.reload();
-    await guest.waitForFunction(() => window.__df && window.__df.game && !document.body.classList.contains('replaying'), null, { timeout: 30000 });
+    const tr = Date.now();
+    await guest.waitForFunction(() => window.__df && window.__df.game && !document.body.classList.contains('replaying'), null, { timeout: process.env.NET === 'real' ? 90000 : 30000 });
+    console.log('(voltou em', Math.round((Date.now() - tr) / 1000), 's)');
     console.log('convidado de volta na vez', (await snap(guest)).turn);
   }
   // Mais tarde, o convidado sai: o anfitrião joga por ele até ao fim

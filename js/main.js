@@ -7,6 +7,7 @@ import { CHARACTERS, PALETTE, COLOR_NAMES, ICONS, MINOTAUR_ICON } from './charac
 import * as sfx from './audio.js';
 import { VERSION } from './version.js';
 import { initOnline } from './online.js';
+import * as ranking from './ranking.js';
 
 const $ = (s) => document.querySelector(s);
 const screen = $('#screen');
@@ -122,6 +123,7 @@ function titleScreen() {
       <div class="row">
         <button class="btn ghost online-btn" id="online" ${online.available() ? '' : 'disabled title="Jogo online desligado"'}>🌐 Jogar online <small>(cada um no seu dispositivo)</small></button>
       </div>
+      ${ranking.available() ? '<div class="row"><button class="btn ghost" id="worldRank">🏆 Ranking mundial</button></div>' : ''}
       <p class="credits">Feito por Guilherme e <a href="https://pedrovicente.pt" target="_blank" rel="noopener">Pedro Vicente</a> · v${VERSION}</p>
     </div>`, 'title');
   screen.querySelectorAll('.count-picker button').forEach((b) => b.onclick = () => {
@@ -139,6 +141,63 @@ function titleScreen() {
   };
   $('#rules').onclick = () => rulesScreen(titleScreen);
   $('#online').onclick = () => online.open();
+  if ($('#worldRank')) $('#worldRank').onclick = rankingScreen;
+}
+
+// ---------- Ranking mundial ----------
+const fmtTime = (t) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+const rankErr = (e) => (e && e.code === 'notSetUp' ? 'O ranking mundial ainda não está configurado.'
+  : e && e.code === 'notEnabled' ? 'O ranking mundial ainda não está ativo no servidor.'
+    : 'Não foi possível falar com o servidor. Tenta mais tarde.');
+
+async function rankingScreen() {
+  const view = (body) => {
+    show(`
+      <div class="panel ranking">
+        <h2 style="text-align:center">🏆 Ranking mundial</h2>
+        <p class="muted" style="text-align:center">Quem chegou ao centro do labirinto em menos rondas. Com as mesmas rondas, ganha quem demorou menos tempo.</p>
+        <div class="meander"></div>
+        ${body}
+        <div class="row"><button class="btn ghost" id="back">Voltar</button></div>
+      </div>`, 'title');
+    $('#back').onclick = titleScreen;
+  };
+  view('<p class="muted" style="text-align:center">A carregar…</p>');
+  let list;
+  try { list = await ranking.top(50, CHARACTERS.map((c) => c.id)); } catch (e) {
+    if (phase === 'menu' && $('#back')) view(`<p class="muted" style="text-align:center">${rankErr(e)}</p>`);
+    return;
+  }
+  if (phase !== 'menu' || !$('#back')) return;
+  view(list.length ? `<ol class="world-list">${list.map((x) => `
+    <li><span class="wr-rank">${x.rank}.</span>
+      <span class="wr-ico" style="color:${x.color}">${x.charId ? ICONS[x.charId] : '•'}</span>
+      <span class="wr-name">${esc(x.name || '—')}${x.players ? `<small>${x.players === 1 ? 'sozinho' : `${x.players} heróis`}</small>` : ''}</span>
+      <span class="wr-score">${x.rounds} ${x.rounds === 1 ? 'ronda' : 'rondas'}<small>${fmtTime(x.time)}</small></span>
+    </li>`).join('')}</ol>` : '<p class="muted" style="text-align:center">Ainda ninguém está no ranking. Sê o primeiro!</p>');
+}
+
+// Na vitória: o vencedor pode enviar o resultado (só se carregar no botão).
+function worldBox(p) {
+  if (!ranking.available() || !game.startedAt || !mine(p)) return '';
+  return '<div id="worldBox" class="world-box"><button class="btn ghost" id="sendWorld">🌍 Enviar para o ranking mundial</button></div>';
+}
+function bindWorldBox(p) {
+  const btn = $('#sendWorld');
+  if (!btn) return;
+  const g = game;
+  const entry = { name: p.name, charId: p.charId, color: p.color, players: g.players.length, rounds: g.round, time: g.finishTime };
+  btn.onclick = async () => {
+    const box = $('#worldBox');
+    box.innerHTML = '<p class="muted">A enviar…</p>';
+    let msg;
+    try {
+      const r = await ranking.submit(entry);
+      msg = r.sent ? (r.rank ? `Estás em <b>${r.rank}.º lugar</b> no ranking mundial!` : 'Enviado para o ranking mundial!')
+        : `${esc(p.name)} já tem um resultado melhor no ranking (${r.best.rounds} ${r.best.rounds === 1 ? 'ronda' : 'rondas'}, ${fmtTime(r.best.time)}).`;
+    } catch (e) { msg = rankErr(e); }
+    if (game === g && $('#worldBox')) $('#worldBox').innerHTML = `<p>${msg}</p>`;
+  };
 }
 
 function rulesScreen(back) {
@@ -320,6 +379,8 @@ function startGame() {
   for (const p of game.players) { world.addPlayerPiece(p.id, p.charId, p.color); world.setPieceName(p.id, p.name, p.color); }
   world.setMinotaur(game.minotaur.cell, game.minotaur.facing);
   lastMinoRoll = null;
+  // Tempo para o ranking mundial: só conta se este dispositivo viu o jogo desde o início
+  game.startedAt = game.online && net && net.replaying ? null : Date.now();
   // Online, quem volta a meio do jogo passa logo às jogadas
   if (game.online && net && net.replaying) return startRound();
   introScreen();
@@ -1070,6 +1131,7 @@ async function victory(p) {
   const g = game;
   stopEndTimer();
   phase = 'over';
+  if (g.startedAt) g.finishTime = Math.max(1, Math.round((Date.now() - g.startedAt) / 1000));
   sfx.heartbeat(false);
   sfx.fanfare();
   flash('gold');
@@ -1084,11 +1146,13 @@ async function victory(p) {
       <div class="big-ico" style="color:${p.color}">${ICONS[c.id]}</div>
       <h1>Vitória!</h1>
       <h2 style="color:${p.color};filter:brightness(1.3)">${esc(p.name)}</h2>
-      <p>${c.name} chegou ao centro do Labirinto na ronda ${game.round}.<br>Os deuses do Olimpo aplaudem.</p>
+      <p>${c.name} chegou ao centro do Labirinto na ronda ${game.round}${game.finishTime ? `, em ${fmtTime(game.finishTime)}` : ''}.<br>Os deuses do Olimpo aplaudem.</p>
       <div class="meander"></div>
+      ${worldBox(p)}
       ${endButtons()}
     </div>`);
   bindEndButtons();
+  bindWorldBox(p);
 }
 
 function menuOverlay() {
@@ -1358,4 +1422,4 @@ function netToast(text, kind = '') {
 
 titleScreen();
 online.autoJoin();
-if (new URLSearchParams(location.search).has('debug')) window.__df = { world, get game() { return game; }, get phase() { return phase; }, hash: () => (game ? hashGame() : null) };
+if (new URLSearchParams(location.search).has('debug')) window.__df = { world, get game() { return game; }, get phase() { return phase; }, hash: () => (game ? hashGame() : null), victory: (id) => victory(game.players[id]) };

@@ -372,3 +372,14 @@ body.spectating .controls, body.spectating #btnPowers, body.spectating #btnJump 
 .replay-note { display: none; }
 body.replaying .replay-note { display: block; position: fixed; inset: 0; z-index: 50; background: rgba(5,6,14,.9);
   color: var(--gold-2); font-family: 'Cinzel', serif; font-size: 22px; padding-top: 45vh; text-align: center; }
+
+/* Ranking mundial */
+.world-box { margin: 10px 0; text-align: center; }
+.world-list { list-style: none; padding: 0; margin: 8px 0; max-height: 50vh; overflow-y: auto; }
+.world-list li { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.world-list .wr-rank { width: 2.2em; text-align: right; opacity: .7; }
+.world-list .wr-ico { width: 28px; height: 28px; display: inline-flex; }
+.world-list .wr-ico svg { width: 100%; height: 100%; }
+.world-list .wr-name { flex: 1; display: flex; flex-direction: column; }
+.world-list .wr-score { text-align: right; display: flex; flex-direction: column; font-weight: bold; }
+.world-list small { font-weight: normal; opacity: .65; font-size: .8em; }

@@ -20,7 +20,7 @@ const params = new URLSearchParams(location.search);
 const mode = params.get('net');
 const titleId = (globalThis.DF_PLAYFAB_TITLE_ID || '').trim();
 // Partilhamos o title do PlayFab com o Pensatempo: o código guarda-se com este prefixo
-const lobbyKey = (code) => 'DF-' + code;
+const lobbyKey = (code) => code;
 
 export function initOnline(ui) {
   const available = () => mode === 'loopback' || !!titleId;
