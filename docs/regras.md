@@ -34,7 +34,7 @@ Antes da primeira ronda, o jogo explica o objetivo e como se perde, e mostra o *
 
 ## Jogar online
 
-No ecrã inicial, **🌐 Jogar online** → **Criar sala** dá um código de 5 letras (e um link para partilhar). Os outros jogadores escolhem **Entrar** com esse código, cada um no seu telemóvel ou computador, e escolhem lá o seu herói (nome, idade, personagem e cor; duas pessoas não podem ter a mesma personagem nem a mesma cor). Quem criou a sala carrega em **Começar** (2 a 7 heróis; quem entrar a mais fica a ver).
+No ecrã inicial, **🌐 Jogar online** → **Criar sala** dá um código de 5 letras (e um link para partilhar). Os outros jogadores escolhem **Entrar** com esse código, cada um no seu telemóvel ou computador, e escolhem lá o seu herói (nome, idade, personagem e cor; duas pessoas não podem ter a mesma personagem nem a mesma cor). Quem criou a sala carrega em **Começar** (1 a 7 heróis; quem entrar a mais fica a ver). Sozinho na sala, pode começar logo e enfrentar o Minotauro.
 
 - Cada um joga só o seu herói: na sua vez responde às perguntas, anda e usa os poderes no seu dispositivo. Nas vezes dos outros vê tudo em direto, pelos olhos de quem está a jogar. A Visão de Dédalo só mostra o mapa a quem a usou.
 - Se alguém fechar o jogo ou perder a ligação, o anfitrião passa-lhe a vez automaticamente (ao fim de 5 segundos). Quem recarregar a página volta à sala e ao jogo, no ponto em que está.

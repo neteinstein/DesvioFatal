@@ -419,12 +419,13 @@ export function initOnline(ui) {
     const count = roster.filter((m) => m.online).length;
     const btn = $('#startRoom');
     btn.hidden = !session.isHost;
-    btn.disabled = count < 2;
-    btn.textContent = `Começar (${Math.min(count, N.MAX_PLAYERS)} ${Math.min(count, N.MAX_PLAYERS) === 1 ? 'herói' : 'heróis'})`;
+    btn.disabled = count < 1;
+    // Sozinho na sala, o anfitrião pode jogar contra o Minotauro
+    btn.textContent = count <= 1 ? 'Começar sozinho contra o Minotauro' : `Começar (${Math.min(count, N.MAX_PLAYERS)} heróis)`;
     // Anfitrião sem PubSub: o PlayFab não mostra a sala, por isso o código sozinho não a encontra
     const hidden = session.isHost && session.transport.pubsubOk === false;
     $('#lobbyStatus').textContent = hidden ? 'A sala pode não aparecer pelo código: partilha o link.'
-      : session.isHost ? (count < 2 ? `Partilha o código ${code} com os outros jogadores.` : `Até ${N.MAX_PLAYERS} heróis; quem entrar a mais fica a ver.`)
+      : session.isHost ? (count < 2 ? `Partilha o código ${code} com os outros jogadores, ou começa sozinho.` : `Até ${N.MAX_PLAYERS} heróis; quem entrar a mais fica a ver.`)
         : 'À espera que o anfitrião comece…';
   }
 
