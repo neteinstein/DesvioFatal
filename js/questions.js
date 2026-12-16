@@ -1,3 +1,6 @@
+import { PENSATEMPO } from './questions-pensatempo.js';
+import { GENERATED } from './questions-extra.js';
+
 // Perguntas por ano de escolaridade (1.º ao 12.º ano): História, Ciências e Filosofia (10.º–12.º).
 // Formato: [ano, pergunta, resposta certa, errada, errada, errada]
 const HISTORIA = [
@@ -503,12 +506,22 @@ const MATEMATICA = [
 
 export const SUBJECTS = { historia: 'História', ciencias: 'Ciências', filosofia: 'Filosofia', matematica: 'Matemática' };
 
+// Mais perguntas: História e Ciências dos geradores do Pensatempo (js/questions-pensatempo.js),
+// Matemática e Filosofia geradas a partir de tabelas (js/questions-extra.js). Sem repetidas.
+const seen = new Set();
 export const QUESTIONS = [
   ...HISTORIA.map((r) => ['historia', ...r]),
   ...CIENCIAS.map((r) => ['ciencias', ...r]),
   ...FILOSOFIA.map((r) => ['filosofia', ...r]),
   ...MATEMATICA.map((r) => ['matematica', ...r]),
-].map(([subject, grade, q, ...opts], id) => ({ id, subject, grade, q, answer: opts[0], options: opts }));
+  ...PENSATEMPO,
+  ...GENERATED,
+].filter(([subject, , q, ...opts]) => {
+  const key = (subject + '|' + q + '|' + [...opts].sort().join('|')).toLowerCase();
+  if (seen.has(key)) return false;
+  seen.add(key);
+  return true;
+}).map(([subject, grade, q, ...opts], id) => ({ id, subject, grade, q, answer: opts[0], options: opts }));
 
 // Ano de escolaridade a partir da idade (6 anos → 1.º ano … 17 ou mais → 12.º ano)
 export function gradeForAge(age) {
