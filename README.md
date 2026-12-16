@@ -46,7 +46,7 @@ node tests/online-smoke.mjs
 Online play and the world ranking use the PlayFab title in `js/net-config.js`. On that title:
 
 1. Title settings → API Features: untick **Disable player creation using Client/LoginWithCustomId** (players are anonymous accounts, created on first use).
-2. Title settings → API Features: allow client access to **UpdateLeaderboardEntries**, so a winner can send their result.
+2. Title settings → API Features: tick **Allow client to post player statistics**, so a winner's device can send their result (`UpdateLeaderboardEntries`; without it PlayFab answers error 1082).
 3. Leaderboards: a leaderboard named `wins` for `title_player_account` entities, with the columns `rounds` (Ascending) and `time` (Ascending, in seconds).
 
 Every push to `main` publishes the site to GitHub Pages (`.github/workflows/pages.yml`), with the `offline.json` GameBox uses for its offline copy. The first time, set Settings → Pages → Source → **GitHub Actions**.
