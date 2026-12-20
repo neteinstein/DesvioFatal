@@ -82,6 +82,7 @@ export class World {
   }
 
   buildBoard(board) {
+    this.endDevour();
     this.board = board;
     if (this.boardGroup) this.scene.remove(this.boardGroup);
     const group = new THREE.Group();
@@ -323,6 +324,82 @@ export class World {
     }
   }
 
+  // O Minotauro devora o herói: surge à frente da câmara, ruge, abre a boca e engole-o.
+  // No fim fica tudo escuro; quem chama volta a pôr o Minotauro na casa dele (setMinotaur) e chama endDevour().
+  // start: a que distância (à frente) ele aparece; perto, se houver parede à frente.
+  async devour(onBite, start = 1.9) {
+    if (!this.speed) return;
+    if (!this.minotaur) this.setMinotaur(this.board.center);
+    const m = this.minotaur, head = m.userData.head, jaw = head.userData.jaw;
+    const cam = this.camera, fog = this.scene.fog;
+    this.devouring = { far: fog.far, near: fog.near, color: fog.color.clone(), bg: this.scene.background.clone() };
+    const fwd = new THREE.Vector3(-Math.sin(this.yaw), 0, -Math.cos(this.yaw));
+    const base = this.camPos.clone();
+    const at = (d) => base.clone().addScaledVector(fwd, d);
+    m.visible = true;
+    m.rotation.set(0, this.yaw, 0);
+    head.rotation.set(0, 0, 0);
+    jaw.rotation.x = 0;
+    const p0 = at(start), lunge = start * 0.55;
+    m.position.set(p0.x, 0, p0.z);
+    const eye0 = cam.position.clone();
+    const look = (v, y) => cam.lookAt(v.x, y, v.z);
+    const shake = (a) => cam.position.add(new THREE.Vector3((Math.random() - 0.5) * a, (Math.random() - 0.5) * a, (Math.random() - 0.5) * a));
+    // 1. o Minotauro aparece e a câmara olha para cima, para a cabeça dele (ruge)
+    await this.tween(800, (t) => {
+      const e = ease(t);
+      cam.position.copy(eye0).addScaledVector(fwd, -0.2 * e);
+      look(m.position, 0.9 + 0.75 * e);
+      jaw.rotation.x = 0.45 * Math.sin(t * Math.PI);
+      head.rotation.x = -0.3 * Math.sin(t * Math.PI);
+      shake(0.04 * e);
+    });
+    // 2. lança-se: avança, agacha-se até à altura dos olhos e escancara a boca
+    const eye1 = cam.position.clone();
+    await this.tween(650, (t) => {
+      const e = ease(t);
+      const p = at(start - lunge * e);
+      m.position.set(p.x, -0.6 * e, p.z);
+      head.rotation.x = 0.35 * e;
+      jaw.rotation.x = 1.05 * e;
+      cam.position.copy(eye1);
+      look(m.position, 1.65 - 0.55 * e);
+      shake(0.03 + 0.05 * e);
+    });
+    // 3. a câmara é puxada para dentro da boca e a escuridão fecha-se
+    const mouth = new THREE.Vector3();
+    jaw.getWorldPosition(mouth);
+    const eye2 = cam.position.clone();
+    const red = new THREE.Color(0x2a0000);
+    await this.tween(600, (t) => {
+      const e = ease(t);
+      cam.position.lerpVectors(eye2, mouth, e * 0.92);
+      cam.lookAt(mouth.x + fwd.x * 2, mouth.y - 0.15, mouth.z + fwd.z * 2);
+      fog.near = this.devouring.near * (1 - e);
+      fog.far = this.devouring.far + (0.5 - this.devouring.far) * e;
+      fog.color.lerpColors(this.devouring.color, red, e);
+      this.scene.background.copy(fog.color);
+    });
+    // 4. a boca fecha-se de repente
+    if (onBite) onBite();
+    await this.tween(160, (t) => { jaw.rotation.x = 1.05 * (1 - t); fog.far = 0.5 - 0.45 * t; });
+    await this.tween(350, () => {});
+  }
+
+  endDevour() {
+    const d = this.devouring;
+    if (!d) return;
+    const fog = this.scene.fog;
+    fog.far = d.far; fog.near = d.near; fog.color.copy(d.color);
+    this.scene.background.copy(d.bg);
+    if (this.minotaur) {
+      const head = this.minotaur.userData.head;
+      head.rotation.set(0, 0, 0);
+      head.userData.jaw.rotation.x = 0;
+    }
+    this.devouring = null;
+  }
+
   // Salto: a câmara sobe acima das paredes, espreita para a frente e volta a descer
   async peek(seconds = 2.6) {
     const cam = this.camera, fog = this.scene.fog;
@@ -341,6 +418,7 @@ export class World {
 
   // Câmara FPV
   placeCamera(cell, facing) {
+    this.endDevour();
     this.camPos.copy(this.cellPos(this.board, cell));
     this.yaw = YAW[facing];
     this.applyCamera();
@@ -395,7 +473,7 @@ export class World {
     }
     this.torch.intensity = 2.6 + Math.sin(time * 7) * 0.2 + Math.sin(time * 17) * 0.12;
     if (this.orb) { this.orb.rotation.y += dt * 0.8; this.orb.position.y = 0.95 + Math.sin(time * 2) * 0.04; }
-    if (this.minotaur) {
+    if (this.minotaur && !this.devouring) {
       this.minotaur.userData.head.rotation.y = Math.sin(time * 0.9) * 0.35;
       this.minotaur.position.y = Math.abs(Math.sin(time * 1.6)) * 0.03;
     }

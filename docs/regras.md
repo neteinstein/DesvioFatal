@@ -10,7 +10,7 @@ Jogo de tabuleiro virtual, em 3D e na primeira pessoa, passado na Grécia Antiga
 - **Cada ronda começa com o Minotauro**: lança dois dados negros e move-se pelo labirinto, e vê-se o resultado dos dados e o Minotauro a andar.
 - O Minotauro vai sempre na direção do herói mais próximo, mas nunca se afasta mais de 6 casas do centro.
 - Na sua vez, cada herói lança o dado e avança até esse número de casas, uma de cada vez, em primeira pessoa. Não se atravessam paredes. Rodar para olhar em volta e para trás é livre. Pode terminar-se a vez mais cedo; depois do último passo há no máximo **5 segundos** até a vez passar.
-- Quem **tocar no Minotauro** (entrar na casa dele, ou ser apanhado) perde. Se todos forem apanhados, ganha o Minotauro.
+- Quem **tocar no Minotauro** (entrar na casa dele, ou ser apanhado) é devorado — vê-se pelos olhos do herói — e perde logo. Se todos forem apanhados, ganha o Minotauro.
 - **Ganha o primeiro herói a chegar ao centro** (o altar dourado).
 
 ### Perguntas e poderes

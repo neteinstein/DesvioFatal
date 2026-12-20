@@ -114,6 +114,25 @@ export function fanfare() {
   });
 }
 
+// Dentada do Minotauro: estalo seco e um baque grave
+export function chomp() {
+  const c = ac(); if (!c || muted) return;
+  [0, 0.11].forEach((dt, k) => {
+    const t = c.currentTime + dt;
+    const src = c.createBufferSource();
+    src.buffer = noiseBuffer(c, 0.2);
+    const f = c.createBiquadFilter();
+    f.type = 'bandpass'; f.frequency.value = k ? 900 : 1600; f.Q.value = 0.8;
+    src.connect(f);
+    env(c, f, t, 0.002, k ? 0.5 : 0.8, 0.16);
+    src.start(t);
+    const o = c.createOscillator();
+    o.type = 'sine'; o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(35, t + 0.25);
+    env(c, o, t, 0.003, 0.6, 0.3);
+    o.start(t); o.stop(t + 0.32);
+  });
+}
+
 export function doom() {
   const c = ac(); if (!c || muted) return;
   [220, 207.65, 196, 146.83].forEach((fr, k) => {

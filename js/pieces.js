@@ -211,6 +211,23 @@ export function makeMinotaur() {
   head.add(skull);
   head.add(mesh(new THREE.BoxGeometry(0.3, 0.22, 0.2), skin, 0, -0.08, 0.26));
   head.add(mesh(new THREE.TorusGeometry(0.06, 0.012, 6, 16), bronze, 0, -0.17, 0.33));
+  // boca: dentes de cima e maxilar que abre (para devorar os heróis)
+  const tooth = std(0xf2ead6, { roughness: 0.5 });
+  const gum = new THREE.MeshStandardMaterial({ color: 0x5a0a0a, emissive: 0x300000, roughness: 0.7 });
+  for (let k = 0; k < 5; k++) {
+    const t = mesh(new THREE.ConeGeometry(0.022, 0.06, 6), tooth, -0.1 + k * 0.05, -0.21, 0.3);
+    t.rotation.x = Math.PI;
+    head.add(t);
+  }
+  const jaw = new THREE.Group();
+  jaw.position.set(0, -0.19, 0.16);
+  jaw.add(mesh(new THREE.BoxGeometry(0.27, 0.06, 0.24), skin, 0, -0.03, 0.11));
+  jaw.add(mesh(new THREE.BoxGeometry(0.22, 0.02, 0.2), gum, 0, 0.005, 0.1));
+  for (let k = 0; k < 5; k++) jaw.add(mesh(new THREE.ConeGeometry(0.02, 0.055, 6), tooth, -0.1 + k * 0.05, 0.03, 0.17));
+  head.add(jaw);
+  head.userData.jaw = jaw;
+  // garganta: escuridão vermelha que se vê com a boca aberta
+  head.add(mesh(new THREE.BoxGeometry(0.22, 0.04, 0.12), gum, 0, -0.2, 0.14));
   for (const s of [-1, 1]) {
     head.add(mesh(new THREE.SphereGeometry(0.04, 10, 8), eyeMat, s * 0.11, 0.05, 0.2));
     const h = mesh(new THREE.TorusGeometry(0.2, 0.045, 8, 16, Math.PI * 0.6), horn, s * 0.2, 0.15, 0);
