@@ -523,25 +523,60 @@ async function startRound() {
   if (res.caught.length) {
     await minotaurChase(startCell, startFacing, res.path);
     if (game !== g) return;
-    if (screen.hidden) show(minoPanel);
-    world.setMinotaur(game.minotaur.cell, game.minotaur.facing);
-    sfx.roar();
-    flash('red');
     for (const id of res.caught) world.removePiece(id);
-    const names = res.caught.map((id) => `<b style="color:${game.players[id].color}">${esc(game.players[id].name)}</b>`).join(' e ');
-    $('#msg').innerHTML = `💀 O Minotauro saiu das sombras e apanhou ${names}!`;
-  } else {
-    await minotaurWalk(startCell, startFacing, res.path);
-    if (game !== g) return;
-    if (screen.hidden) show(minoPanel);
-    world.setMinotaur(game.minotaur.cell, game.minotaur.facing);
-    $('#msg').textContent = MINO_LINES[Math.floor(Math.random() * MINO_LINES.length)];
+    // Vê-se pelos olhos de quem foi apanhado: o Minotauro chega e devora-o
+    const victim = game.players[res.caught[0]];
+    const back = res.path.length > 1 ? res.path[res.path.length - 2] : startCell;
+    const from = [0, 1, 2, 3].find((d) => game.board.neighbor(victim.cell, d) === back);
+    world.placeCamera(victim.cell, from ?? victim.facing);
+    await devourScene();
+    if (game !== g || phase !== 'minotaur') return;
+    return showCaught(res.caught.map((id) => game.players[id]), true);
   }
+  await minotaurWalk(startCell, startFacing, res.path);
+  if (game !== g) return;
+  if (screen.hidden) show(minoPanel);
+  world.setMinotaur(game.minotaur.cell, game.minotaur.facing);
+  $('#msg').textContent = MINO_LINES[Math.floor(Math.random() * MINO_LINES.length)];
   // Sem botões: dá tempo para ler e segue sozinho
-  await sleep(res.caught.length ? 3200 : 2200);
+  await sleep(2200);
   if (phase !== 'minotaur' || game !== g) return;
-  if (!game.alivePlayers().length) return minotaurWins();
   nextPlayer();
+}
+
+// O Minotauro devora o herói, visto pelos olhos dele; no fim o ecrã fica escuro
+async function devourScene(near = false) {
+  hideScreen();
+  hud.hidden = true;
+  sfx.heartbeat(false);
+  sfx.roar();
+  await world.devour(() => { sfx.chomp(); flash('red'); }, near ? 0.75 : 1.9);
+  world.setMinotaur(game.minotaur.cell, game.minotaur.facing);
+}
+
+// Mostra logo que o(s) herói(s) perderam. Se já não houver ninguém, ganha o Minotauro.
+async function showCaught(victims, byMinotaur = false) {
+  const g = game;
+  if (!game.alivePlayers().length) return minotaurWins(victims);
+  const names = victims.map((v) => `<b style="color:${v.color};filter:brightness(1.3)">${esc(v.name)}</b>`).join(' e ');
+  const many = victims.length > 1;
+  const what = byMinotaur
+    ? `O Minotauro saiu das sombras e devorou ${names}.`
+    : `${names} tocou no Minotauro e foi devorado.`;
+  const next = () => { if (game === g && phase === 'over-turn') nextPlayer(); };
+  phase = 'over-turn';
+  show(`
+    <div class="panel defeat">
+      <div class="big-ico">${MINOTAUR_ICON}</div>
+      <h1 style="color:#ff6b4a">${many ? 'Perderam!' : (victims.length === 1 && game.online && !mine(victims[0]) ? `${esc(victims[0].name)} perdeu!` : 'Perdeste!')}</h1>
+      <p>${what}</p>
+      <p class="muted">${many ? 'Estão fora do jogo.' : `${charById(victims[0].charId).name} está fora do jogo.`}</p>
+      ${game.online ? '' : '<button class="btn" id="cont">Continuar</button>'}
+    </div>`, 'dim');
+  if (!game.online) { $('#cont').onclick = next; return; }
+  // Online segue sozinho, ao mesmo tempo em todos os dispositivos
+  await sleep(3500);
+  next();
 }
 
 // Mostra o Minotauro a andar (em 3.ª pessoa) enquanto o ecrã dos dados fica escondido
@@ -1101,28 +1136,12 @@ async function playerCaught(p) {
   const g = game;
   stopEndTimer();
   phase = 'over-turn';
-  sfx.heartbeat(false);
   updateControls();
   setAction('', null);
-  sfx.roar();
-  flash('red');
   world.removePiece(p.id);
-  await sleep(1200);
-  if (game !== g) return;
-  hud.hidden = true;
-  const next = () => (game.alivePlayers().length ? nextPlayer() : minotaurWins());
-  show(`
-    <div class="panel defeat">
-      <div class="big-ico">${MINOTAUR_ICON}</div>
-      <h2 style="color:#ff6b4a">${esc(p.name)} tocou no Minotauro!</h2>
-      <p>${charById(p.charId).name} desapareceu nas trevas do labirinto.</p>
-      ${game.online ? '' : '<button class="btn" id="cont">Continuar</button>'}
-    </div>`, 'dim');
-  if (!game.online) { $('#cont').onclick = next; return; }
-  // Online segue sozinho, ao mesmo tempo em todos os dispositivos
-  await sleep(3500);
+  await devourScene(!game.canMoveForward(p));
   if (game !== g || phase !== 'over-turn') return;
-  next();
+  showCaught([p]);
 }
 
 // Botões do fim do jogo. Online, só o anfitrião começa a desforra; todos podem sair da sala.
@@ -1136,7 +1155,7 @@ function bindEndButtons() {
   $('#menu').onclick = () => { if (game?.online && net) net.leave(); game = null; titleScreen(); };
 }
 
-function minotaurWins() {
+function minotaurWins(victims = []) {
   phase = 'over';
   hud.hidden = true;
   document.body.classList.remove('spectating');
@@ -1144,7 +1163,8 @@ function minotaurWins() {
   show(`
     <div class="panel defeat">
       <div class="big-ico">${MINOTAUR_ICON}</div>
-      <h1 style="color:#ff6b4a">O Minotauro venceu</h1>
+      <h1 style="color:#ff6b4a">${victims.length ? (game.players.length === 1 || (game.online && victims.some(mine)) ? 'Perdeste!' : 'Perderam!') : 'O Minotauro venceu'}</h1>
+      ${victims.length ? `<h2>O Minotauro devorou ${victims.map((v) => `<b style="color:${v.color};filter:brightness(1.3)">${esc(v.name)}</b>`).join(' e ')}</h2>` : ''}
       <p>${game.players.length === 1 ? `${esc(game.players[0].name)} não chegou ao centro do labirinto.` : 'Nenhum herói chegou ao centro do labirinto.'} Ao fim de ${game.round} ${game.round === 1 ? 'ronda' : 'rondas'}, o covil voltou ao silêncio.</p>
       ${endButtons()}
       ${endRankingHTML()}
